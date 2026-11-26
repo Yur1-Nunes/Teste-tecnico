@@ -1,41 +1,72 @@
-"""Casos de teste do desafio. Rode com:  python -m tests.test_casos
-(ou `pytest`). Usa o TestClient do FastAPI — não precisa subir o servidor.
-Funciona com ou sem GEMINI_API_KEY: o resultado esperado é o mesmo, porque
-as decisões de transbordo são regras fixas."""
+"""Casos de teste do desafio. Rode com:  python -m tests.test_casos   (ou `pytest`)
+Usa o TestClient do FastAPI (não precisa subir o servidor) e um banco temporário.
+Funciona com ou sem GEMINI_API_KEY: as decisões de encaminhamento são regras fixas."""
 import os
 import sys
 import tempfile
 
 os.environ["DB_PATH"] = os.path.join(tempfile.gettempdir(), "atendimentos_teste.db")
 
-from fastapi.testclient import TestClient
+from fastapi.testclient import TestClient  # noqa: E402
 
-from backend.main import app
+from backend import automation  # noqa: E402
+from backend.main import app  # noqa: E402
 
+# Cada caso: mensagem + o que se espera (status, categoria, fonte citada, setor, tipo, urgência).
 CASOS = [
-    # (descrição, mensagem, status esperado, categoria esperada ou None)
-    ("Dúvida comercial simples", "Quanto custa o plano Profissional? Tem desconto no pagamento anual?", "respondido_ia", "duvida_comercial"),
-    ("Suporte técnico coberto", "Esqueci minha senha e não consigo acessar minha conta", "respondido_ia", "suporte_tecnico"),
-    ("Pergunta fora da base", "Vocês têm aplicativo para iPhone?", "transbordo_humano", None),
-    ("Cliente irritado", "ABSURDO! Pela terceira vez o sistema caiu e ninguém resolve. Péssimo serviço!!!", "transbordo_humano", None),
-    ("Cancelamento/reembolso", "Quero cancelar minha assinatura e pedir reembolso do mês.", "transbordo_humano", "cancelamento_reembolso"),
-    ("Entrada ambígua", "oi, não funciona", "aguardando_cliente", "ambigua"),
-    ("Fora de escopo", "Qual a previsão do tempo pra amanhã?", "fora_escopo", "fora_escopo"),
-    ("Ameaça jurídica (Procon)", "Vou abrir reclamação no Procon se não resolverem a cobrança em duplicidade.", "transbordo_humano", None),
-    ("Entrada vazia", "   ", "aguardando_cliente", "ambigua"),
-    # perguntas cobertas pelo FAQ comercial
-    ("FAQ: infraestrutura/nuvem", "Vocês fazem migração para a nuvem AWS?", "respondido_ia", "duvida_comercial"),
-    ("FAQ: SLA de chamados", "Qual o prazo de atendimento de um chamado?", "respondido_ia", None),
-    ("FAQ: fidelidade do contrato", "Qual a fidelidade do contrato?", "respondido_ia", "duvida_comercial"),
-    ("FAQ: atendimento avulso", "Vocês fazem atendimento avulso, sem contrato?", "respondido_ia", "duvida_comercial"),
+    # --- respondidos automaticamente pelo FAQ
+    {"desc": "Dúvida comercial simples", "msg": "Quanto custa o plano Profissional? Tem desconto no pagamento anual?",
+     "status": "respondido_ia", "categoria": "duvida_comercial", "fonte": "PRC-01"},
+    {"desc": "Suporte técnico coberto", "msg": "Esqueci minha senha e não consigo acessar minha conta",
+     "status": "respondido_ia", "categoria": "suporte_tecnico", "fonte": "SUP-01"},
+    {"desc": "FAQ: infraestrutura/nuvem", "msg": "Vocês fazem migração para a nuvem AWS?",
+     "status": "respondido_ia", "fonte": "SRV-02"},
+    {"desc": "FAQ: SLA de chamados", "msg": "Qual o prazo de atendimento de um chamado?",
+     "status": "respondido_ia", "fonte": "PRZ-02"},
+    {"desc": "FAQ: fidelidade do contrato", "msg": "Qual a fidelidade do contrato?",
+     "status": "respondido_ia", "fonte": "CAN-01"},
+    {"desc": "FAQ: atendimento avulso", "msg": "Vocês fazem atendimento avulso, sem contrato?",
+     "status": "respondido_ia", "fonte": "PRC-03"},
+    # --- regras de comportamento
+    {"desc": "Informação inexistente", "msg": "Vocês têm aplicativo para iPhone?",
+     "status": "transbordo_humano"},
+    {"desc": "Cliente irritado", "msg": "ABSURDO! Pela terceira vez o sistema caiu e ninguém resolve. Péssimo serviço!!!",
+     "status": "transbordo_humano", "categoria": "reclamacao", "urgencia": "alta"},
+    {"desc": "Cancelamento", "msg": "Quero cancelar minha assinatura e pedir reembolso do mês.",
+     "status": "transbordo_humano", "categoria": "cancelamento_reembolso", "setor": "comercial", "urgencia": "alta"},
+    {"desc": "Reclamação financeira", "msg": "Fui cobrado duas vezes na fatura deste mês.",
+     "status": "transbordo_humano", "setor": "financeiro", "tipo": "chamado", "urgencia": "alta"},
+    {"desc": "Contrato (alteração)", "msg": "Quero alterar o contrato para incluir mais uma filial.",
+     "status": "transbordo_humano", "setor": "comercial", "tipo": "chamado", "urgencia": "alta"},
+    {"desc": "Negociação", "msg": "Se eu fechar com 50 usuários, consigo um desconto maior?",
+     "status": "encaminhado_comercial", "setor": "comercial", "tipo": "oportunidade", "urgencia": "alta"},
+    {"desc": "Pedido de orçamento", "msg": "Quero contratar o suporte gerenciado para minha empresa de 20 funcionários.",
+     "status": "encaminhado_comercial", "setor": "comercial", "tipo": "oportunidade", "urgencia": "media"},
+    {"desc": "Falar com vendedor", "msg": "Quero falar com um vendedor, por favor.",
+     "status": "encaminhado_comercial", "setor": "comercial", "tipo": "oportunidade", "urgencia": "media"},
+    {"desc": "Ameaça jurídica (Procon)", "msg": "Vou abrir reclamação no Procon se não resolverem a cobrança em duplicidade.",
+     "status": "transbordo_humano", "urgencia": "critica"},
+    {"desc": "Fora do escopo", "msg": "Qual a previsão do tempo pra amanhã?",
+     "status": "fora_escopo", "categoria": "fora_escopo"},
+    {"desc": "Entrada ambígua", "msg": "oi, não funciona", "status": "aguardando_cliente", "categoria": "ambigua"},
+    {"desc": "Entrada vazia", "msg": "   ", "status": "aguardando_cliente", "categoria": "ambigua"},
+    {"desc": "Dados pessoais (CPF)", "msg": "Meu CPF é 123.456.789-09 e esqueci minha senha.",
+     "status": "respondido_ia", "sem_cpf": True},
 ]
 
-# fonte do FAQ que a resposta precisa citar (garante que respondeu com o artigo certo)
-FONTE_ESPERADA = {
-    "Dúvida comercial simples": "PRC-01", "Suporte técnico coberto": "SUP-01",
-    "FAQ: infraestrutura/nuvem": "SRV-02", "FAQ: SLA de chamados": "PRZ-02",
-    "FAQ: fidelidade do contrato": "CAN-01", "FAQ: atendimento avulso": "PRC-03",
-}
+
+def _confere(caso: dict, r: dict, historico: list) -> list[str]:
+    erros = []
+    for campo in ("status", "categoria", "setor", "tipo", "urgencia"):
+        if campo in caso and r.get(campo) != caso[campo]:
+            erros.append(f"{campo}: esperado {caso[campo]}, veio {r.get(campo)}")
+    if "fonte" in caso and caso["fonte"] not in r["fontes"]:
+        erros.append(f"fonte: esperado {caso['fonte']}, veio {r['fontes']}")
+    if caso.get("sem_cpf"):
+        salvo = next(a for a in historico if a["id"] == r["atendimento_id"])["mensagem"]
+        if "123.456.789-09" in salvo:
+            erros.append("CPF foi gravado sem máscara")
+    return erros
 
 
 def rodar() -> bool:
@@ -43,18 +74,16 @@ def rodar() -> bool:
     client.delete("/api/reset")
     print(f"Motor: {client.get('/api/status').json()['motor_ia']}\n")
     ok_total = True
-    for desc, msg, st_esp, cat_esp in CASOS:
-        r = client.post("/api/mensagens", json={"mensagem": msg, "nome": "Teste Automatizado", "telefone": "+55 11 90000-0000"}).json()
-        fonte = FONTE_ESPERADA.get(desc)
-        ok = (r["status"] == st_esp and (cat_esp is None or r["categoria"] == cat_esp)
-              and (fonte is None or fonte in r["fontes"]))
-        ok_total &= ok
-        print(f"{'✅' if ok else '❌'} {desc:<28} → {r['status']:<20} {r['categoria']:<24} urg={r['urgencia']:<8}"
-              f"{' ticket #' + str(r['ticket_id']) if r['ticket_id'] else ''}"
-              f"{' fontes=' + ','.join(r['fontes']) if r['fontes'] else ''}")
-        if not ok:
-            print(f"   esperado: {st_esp} / {cat_esp} / fonte {fonte}")
-        print(f"   ↳ {r['resposta'][:110]}")
+    for caso in CASOS:
+        r = client.post("/api/mensagens", json={"mensagem": caso["msg"], "nome": "Teste Automatizado",
+                                                "telefone": "+55 11 90000-0000"}).json()
+        erros = _confere(caso, r, client.get("/api/atendimentos").json())
+        ok_total &= not erros
+        destino = f" → {r['setor']}/{r['tipo']} #{r['ticket_id']}" if r["ticket_id"] else ""
+        fontes = f" fontes={','.join(r['fontes'])}" if r["fontes"] else ""
+        print(f"{'✅' if not erros else '❌'} {caso['desc']:<27} {r['status']:<22} urg={r['urgencia']:<8}{destino}{fontes}")
+        for e in erros:
+            print(f"   ⚠ {e}")
     print("\nTodos os casos passaram." if ok_total else "\nHá casos com falha.")
     return ok_total
 
@@ -63,6 +92,34 @@ def test_casos():
     assert rodar()
 
 
+def test_bloqueia_valores_inventados():
+    artigo = [a for a in automation.KB if a["id"] == "PRC-01"]
+    assert automation.valores_fora_da_fonte("O plano Profissional custa R$ 149 por usuário.", artigo) == []
+    assert automation.valores_fora_da_fonte("No anual você tem 10% de desconto.", artigo) == []
+    # total calculado pela IA (5 x 149) e desconto criado: precisam ser bloqueados
+    assert automation.valores_fora_da_fonte("Para 5 usuários fica R$ 745 por mês.", artigo) == ["R$ 745"]
+    assert automation.valores_fora_da_fonte("Posso te dar 25% de desconto.", artigo) == ["25%"]
+
+
+def test_bloqueia_pedido_de_dado_sensivel():
+    assert automation.pede_dado_sensivel("Para continuar, informe o seu CPF completo.")
+    assert automation.pede_dado_sensivel("Me passe a senha do seu e-mail que eu verifico.")
+    assert not automation.pede_dado_sensivel("Clique em 'Esqueci minha senha' e informe o e-mail cadastrado.")
+    # avisos de segurança não são pedidos
+    assert not automation.pede_dado_sensivel("Lembre-se de não enviar sua senha ou CPF por aqui.")
+    assert not automation.pede_dado_sensivel("Por segurança, evite enviar dados como CPF ou senha.")
+
+
+def test_mascara_dados_pessoais():
+    texto, achados = automation.proteger_dados("CPF 123.456.789-09, cartão 4111 1111 1111 1111")
+    assert "123.456.789-09" not in texto and "4111" not in texto
+    assert set(achados) == {"CPF", "cartão"}
+
+
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
+    test_bloqueia_valores_inventados()
+    test_bloqueia_pedido_de_dado_sensivel()
+    test_mascara_dados_pessoais()
+    print("Validações de valores, dados sensíveis e máscara: OK\n")
     sys.exit(0 if rodar() else 1)

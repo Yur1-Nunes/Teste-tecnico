@@ -149,7 +149,7 @@ main.content { padding: 28px 32px; min-width: 0; }
 .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 20px; box-shadow: var(--shadow); }
 .card h3 { margin: 0 0 14px; font-size: 15px; }
 
-.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; margin-bottom: 18px; }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px; margin-bottom: 18px; }
 .kpi small { color: var(--muted); font-size: 13px; }
 .kpi .v { font-size: 30px; font-weight: 700; margin-top: 4px; letter-spacing: -.5px; font-variant-numeric: tabular-nums; }
 .kpi .sub { font-size: 12px; color: var(--muted); }
@@ -257,3 +257,6 @@ td .clip { max-width: 360px; overflow: hidden; text-overflow: ellipsis; display:
 .faq-cta { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-top: 30px; flex-wrap: wrap; }
 .faq-cta small { color: var(--muted); }
 .faq-cta .btn { text-decoration: none; }
+.chip.st-encaminhado_comercial { background: #ede9fe; color: #5b21b6; }
+.chip.oport { background: #ede9fe; color: #5b21b6; }
+.chip.setor { background: #e0ecff; color: #1d4ed8; }

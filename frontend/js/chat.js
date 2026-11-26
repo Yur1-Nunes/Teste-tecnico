@@ -8,6 +8,12 @@ const CASOS = [
   ["🔑 Suporte", "Esqueci minha senha e não consigo acessar minha conta"],
   ["☁️ Nuvem", "Vocês fazem migração para a nuvem AWS?"],
   ["⏱️ SLA", "Qual o prazo de atendimento de um chamado?"],
+  ["🤝 Negociação", "Se eu fechar com 50 usuários, consigo um desconto maior?"],
+  ["📝 Orçamento", "Quero contratar o suporte gerenciado para minha empresa de 20 funcionários."],
+  ["📅 Vendedor", "Quero falar com um vendedor, por favor."],
+  ["💳 Cobrança", "Fui cobrado duas vezes na fatura deste mês."],
+  ["📄 Contrato", "Quero alterar o contrato para incluir mais uma filial."],
+  ["🔒 CPF", "Meu CPF é 123.456.789-09 e esqueci minha senha."],
   ["❓ Fora da base", "Vocês têm aplicativo para iPhone?"],
   ["😡 Cliente irritado", "ABSURDO! Pela terceira vez o sistema caiu e ninguém resolve. Péssimo serviço!!!"],
   ["↩️ Cancelamento", "Quero cancelar minha assinatura e pedir reembolso do mês."],
@@ -24,7 +30,8 @@ const ROTULO_STATUS = {
   respondido_ia: "✅ Respondido pela IA",
   transbordo_humano: "🙋 Encaminhado a humano",
   aguardando_cliente: "💬 Pedido de esclarecimento",
-  fora_escopo: "🚫 Fora de escopo",
+  fora_escopo: "🚫 Fora do escopo",
+  encaminhado_comercial: "💼 Oportunidade comercial",
 };
 
 function bolha(html, tipo) {

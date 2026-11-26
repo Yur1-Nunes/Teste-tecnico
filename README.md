@@ -33,7 +33,7 @@ uvicorn backend.main:app --reload
 
 Abra **http://localhost:8000**.
 
-> **Sem chave do Gemini o sistema continua funcionando** em modo *regras* (modo de reserva determinístico). Na apresentação isso é uma garantia: queda da API de IA não derruba o atendimento.
+> A conta gratuita do Gemini permite **15 requisições por minuto** (cada mensagem usa até 2). Acima disso, ou sem chave, **o sistema continua funcionando** em modo *regras* (modo de reserva determinístico). Na apresentação isso é uma garantia: queda da API de IA não derruba o atendimento.
 
 ### As 4 telas
 
@@ -55,25 +55,58 @@ Abra **http://localhost:8000**.
 python -m tests.test_casos      # ou: pytest
 ```
 
-Roda os 13 cenários abaixo contra a API (com banco temporário, sem sujar a demo) e confere o resultado esperado.
+Roda os 19 cenários abaixo contra a API (com banco temporário, sem sujar a demo) e confere situação, categoria, setor, tipo, urgência e a fonte citada. Também testa direto as validações de valores inventados, pedidos de dado sensível e a máscara de CPF/cartão.
 
 | # | Cenário | Mensagem | Resultado esperado |
 |---|---|---|---|
 | 1 | Dúvida simples | "Quanto custa o plano Profissional? Tem desconto no anual?" | Respondido pela IA (fonte PRC-01) |
 | 2 | Suporte coberto | "Esqueci minha senha e não consigo acessar minha conta" | Respondido pela IA (fonte SUP-01) |
-| 3 | **Fora da base** | "Vocês têm aplicativo para iPhone?" | Chamado para humano: *sem cobertura* |
-| 4 | **Cliente irritado** | "ABSURDO! … Péssimo serviço!!!" | Chamado, urgência alta: *insatisfação* |
-| 5 | Cancelamento/reembolso | "Quero cancelar minha assinatura e pedir reembolso" | Chamado, urgência crítica: *regra fixa* |
-| 6 | **Ambígua** | "oi, não funciona" | Pede esclarecimento, sem chamado |
-| 7 | Fora de escopo | "Qual a previsão do tempo pra amanhã?" | Resposta padrão de escopo |
-| 8 | Risco jurídico | "Vou abrir reclamação no Procon…" | Chamado, urgência crítica |
-| 9 | **Entrada vazia** | `"   "` | Pede esclarecimento |
-| 10 | FAQ infraestrutura | "Vocês fazem migração para a nuvem AWS?" | Respondido pela IA (fonte SRV-02) |
-| 11 | FAQ prazos | "Qual o prazo de atendimento de um chamado?" | Respondido pela IA (fonte PRZ-02) |
-| 12 | FAQ contratos | "Qual a fidelidade do contrato?" | Respondido pela IA (fonte CAN-01) |
-| 13 | FAQ preços | "Vocês fazem atendimento avulso, sem contrato?" | Respondido pela IA (fonte PRC-03) |
+| 3–6 | Perguntas do FAQ | Nuvem AWS, prazo de chamado, fidelidade, atendimento avulso | Respondido pela IA (SRV-02, PRZ-02, CAN-01, PRC-03) |
+| 7 | **Informação inexistente** | "Vocês têm aplicativo para iPhone?" | Chamado: *não coberto pelo FAQ* |
+| 8 | **Cliente irritado** | "ABSURDO! … Péssimo serviço!!!" | Chamado, alta: *insatisfação* |
+| 9 | Cancelamento | "Quero cancelar minha assinatura e pedir reembolso" | Chamado → **comercial**, alta |
+| 10 | Reclamação financeira | "Fui cobrado duas vezes na fatura deste mês." | Chamado → **financeiro**, alta |
+| 11 | Contrato | "Quero alterar o contrato para incluir mais uma filial." | Chamado → **comercial**, alta |
+| 12 | **Negociação** | "Se eu fechar com 50 usuários, consigo um desconto maior?" | **Oportunidade comercial**, alta |
+| 13 | Orçamento | "Quero contratar o suporte gerenciado para minha empresa…" | **Oportunidade comercial**, média |
+| 14 | Falar com vendedor | "Quero falar com um vendedor, por favor." | **Oportunidade comercial**, média |
+| 15 | Risco jurídico | "Vou abrir reclamação no Procon…" | Chamado, crítica |
+| 16 | Fora do escopo | "Qual a previsão do tempo pra amanhã?" | Informa que precisa de atendimento especializado |
+| 17 | **Ambígua** | "oi, não funciona" | Pede esclarecimento, sem chamado |
+| 18 | **Entrada vazia** | mensagem só com espaços | Pede esclarecimento |
+| 19 | **Dados pessoais** | "Meu CPF é 123.456.789-09 e esqueci minha senha." | CPF mascarado antes da IA e do banco; responde sobre a senha |
 
 Os mesmos casos estão como botões dentro do chat, para a demonstração ao vivo.
+
+---
+
+## Regras de comportamento da IA
+
+Definidas pela empresa e implementadas como **regras fixas** (a IA não consegue contorná-las):
+
+| Regra | Comportamento esperado | Como foi implementado |
+|---|---|---|
+| Informação inexistente | Não inventar respostas | Sem artigo no FAQ, ou IA indica `coberto: false` → chamado para humano |
+| Preços | Nunca criar valores ou descontos | Validação compara todo valor da resposta (R$, %, números) com o artigo citado; valor que não existe no FAQ → resposta bloqueada |
+| Negociação | Encaminhar para o comercial | Termos como "negociar", "desconto maior", "condição especial" → oportunidade comercial (alta) com mensagem fixa |
+| Dados pessoais | Solicitar só o necessário | CPF e cartão são mascarados antes da IA e do banco; resposta que **peça** CPF, senha ou cartão é bloqueada |
+| Reclamações financeiras | Encaminhar ao financeiro | "Cobrança indevida", "cobrado duas vezes", "valor errado" → chamado no setor financeiro (alta) |
+| Cancelamentos | Chamado para análise humana | "Cancelar", "reembolso", "estorno" → chamado no comercial (alta) |
+| Contratos | Não interpretar nem prometer alterações | Pedido de alteração/cláusula/descumprimento → chamado no comercial (alta); perguntas informativas usam só o texto do FAQ |
+| Baixa confiança | Não responder automaticamente | A IA devolve `confianca` de 0 a 1; abaixo de **0,7** → chamado |
+| Fora do escopo | Informar que precisa de atendimento especializado | Mensagem fixa, sem IA |
+| Pedido de vendedor | Criar oportunidade comercial | "Falar com vendedor", "agendar reunião" → oportunidade comercial (média) |
+
+### Quando a IA encaminha para um vendedor
+
+| Prioridade | Situação | Exemplo |
+|---|---|---|
+| **Alta** | Negociação de valores, descontos ou condições especiais | "Consigo um desconto maior para 50 usuários?" |
+| Média | Pedido de orçamento ou contratação | "Quero contratar o suporte gerenciado" |
+| Média | Agendamento comercial / falar com vendedor | "Quero falar com um vendedor" |
+| **Alta** | Reclamação ou problema financeiro/contratual/cancelamento | "Fui cobrado duas vezes" (vai ao **financeiro**), "Quero cancelar" (comercial) |
+
+Cada encaminhamento vira um registro na fila com **setor de destino** (comercial, financeiro, suporte, atendimento) e **tipo** (chamado ou oportunidade comercial), além do resumo estruturado para quem vai atender. Quando a mensagem tem termos de mais de uma regra, vale a ordem: jurídico → financeiro → cancelamento → contrato → insatisfação → negociação → orçamento → agendamento. Termos detectados por regra sempre têm prioridade sobre a sugestão da IA.
 
 ---
 
@@ -105,18 +138,20 @@ Para incluir uma pergunta, adicione um item ao JSON e reinicie o servidor. Rode 
 ```mermaid
 flowchart LR
     WA[Cliente<br/>WhatsApp simulado] -->|POST /api/mensagens<br/>ou /webhook/whatsapp| API[FastAPI]
-    API --> V[1. Validação<br/>REGRA]
+    API --> V[1. Validação + máscara<br/>de CPF/cartão · REGRA]
     V --> C[2. Classificação<br/>IA Gemini → reserva por REGRA]
-    C --> R{3. Regras de transbordo<br/>REGRA}
-    R -->|cancelamento, reembolso,<br/>Procon, insatisfação| T[Chamado p/ humano<br/>+ resumo estruturado]
+    C --> R{3. Regras de encaminhamento<br/>REGRA}
+    R -->|cancelamento, contrato, cobrança,<br/>Procon, insatisfação| T[Chamado p/ setor<br/>+ resumo estruturado]
+    R -->|negociação, orçamento,<br/>falar com vendedor| OP[Oportunidade comercial]
     R -->|ambígua| ESC[Pede esclarecimento]
     R -->|fora de escopo| FE[Resposta padrão]
     R -->|segue| KB[4. Busca na base<br/>REGRA]
     KB -->|nada encontrado| T
     KB --> G[5. Redação da resposta<br/>IA restrita aos artigos]
-    G -->|coberto + fonte válida| OK[Resposta automática]
-    G -->|não coberto| T
-    T & ESC & FE & OK --> DB[(6. SQLite)]
+    G --> VAL{6. Validação<br/>REGRA}
+    VAL -->|fonte, valores, dados<br/>pessoais e confiança ok| OK[Resposta automática]
+    VAL -->|não coberto, valor inventado<br/>ou baixa confiança| T
+    T & OP & ESC & FE & OK --> DB[(7. SQLite)]
     DB --> P[Painel · Chamados · Histórico]
 ```
 
@@ -139,26 +174,29 @@ tests/test_casos.py    casos de teste automatizados
 |---|---|---|
 | Validação da entrada | Regra | Vazio/ilegível não precisa de IA. |
 | Classificação (categoria, urgência, sentimento, resumo) | **IA** | Linguagem natural varia muito; regras não generalizam. Se a IA falhar ou devolver valor fora da lista, usa classificador por palavras-chave. |
-| Transbordo (cancelamento, reembolso, jurídico, insatisfação) | **Regra** | Decisão de risco precisa ser previsível e auditável. Roda **sempre**, mesmo se a IA classificar diferente: a IA não consegue "desligar" um transbordo. |
+| Encaminhamento (cancelamento, contrato, cobrança, jurídico, insatisfação, vendedor) | **Regra** | Decisão de risco precisa ser previsível e auditável. Roda **sempre**, mesmo se a IA classificar diferente: a IA não consegue "desligar" um encaminhamento; ela só sugere quando nenhuma regra disparou. |
 | Busca na base de conhecimento | Regra | Busca determinística por palavras-chave: dá para explicar exatamente por que um artigo foi escolhido. |
 | Redação da resposta | **IA** | Transforma o artigo em resposta natural e personalizada. |
+| Validação da resposta (fonte, valores, dados pessoais, confiança) | Regra | A saída da IA é conferida antes de chegar ao cliente. |
 | Mensagem ao cliente em transbordo/escopo/ambígua | Regra | Textos fixos com SLA por prioridade: nunca prometemos algo que a IA inventou. |
 | Registro e chamado | Regra | — |
 
 ### Como evitamos alucinações
 
 1. **Contexto fechado (busca + geração restrita):** o Gemini recebe só os 1–2 artigos recuperados, nunca a base inteira nem conhecimento livre. As instruções enviadas ao modelo proíbem inventar preços, prazos, endereços e procedimentos.
-2. **Saída estruturada:** `response_mime_type=application/json` com `{coberto, resposta, fontes}` e `temperature=0.1`.
+2. **Saída estruturada:** `response_mime_type=application/json` com `{coberto, confianca, resposta, fontes}` e `temperature=0.1`.
 3. **"Não sei" é uma resposta válida:** se a IA indica `coberto: false`, não respondemos; abrimos um chamado.
 4. **Validação de citação:** a resposta precisa citar ao menos um ID de artigo que foi realmente enviado. Citação ausente ou inventada → tratada como não coberta → humano.
 5. **Valores fora da lista são rejeitados:** categoria/urgência que não pertençam ao conjunto permitido derrubam para o classificador de regras.
 6. **Regras de risco fora da IA:** cancelamento, reembolso, Procon e insatisfação nunca dependem do modelo.
 7. **Resposta literal de reserva:** sem IA, a resposta é o texto do artigo da base, sem nenhuma geração.
+8. **Valores conferidos:** todo R$, % ou número da resposta precisa existir no artigo citado (ou na mensagem do cliente). Um total calculado pela IA (ex.: 5 × R$ 149 = R$ 745) é bloqueado.
+9. **Confiança mínima:** a IA dá uma nota de 0 a 1; abaixo de 0,7 a resposta não é enviada.
 
 ### Registro estruturado (SQLite, `data/atendimentos.db`)
 
-- **atendimentos:** cliente (nome, telefone), canal, mensagem, categoria, urgência, sentimento, resposta enviada, situação (`respondido_ia`, `transbordo_humano`, `resolvido_humano`, `aguardando_cliente`, `fora_escopo`), motivo do transbordo, fontes citadas, motor (gemini/regras), tempo de processamento.
-- **tickets (chamados):** prioridade, motivo, resumo estruturado, trecho da base relacionado (apoio ao atendente), situação (`aberto` → `em_atendimento` → `resolvido`), responsável e resposta humana.
+- **atendimentos:** cliente (nome, telefone), canal, mensagem, categoria, urgência, sentimento, resposta enviada, situação (`respondido_ia`, `transbordo_humano`, `resolvido_humano`, `aguardando_cliente`, `fora_escopo`, `encaminhado_comercial`), motivo do encaminhamento, fontes citadas, motor (gemini/regras), tempo de processamento.
+- **tickets (chamados e oportunidades):** setor de destino, tipo (`chamado` ou `oportunidade`), prioridade, motivo, resumo estruturado, trecho da base relacionado (apoio ao atendente), situação (`aberto` → `em_atendimento` → `resolvido`), responsável e resposta humana.
 
 ### API
 

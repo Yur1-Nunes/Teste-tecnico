@@ -17,6 +17,14 @@
           <h1>Fila de chamados</h1>
           <p>Casos que a IA <b>não</b> respondeu sozinha (com revisão humana), ordenados por prioridade.</p>
         </div>
+        <select id="fSetor" class="btn" onchange="filtroSetor = this.value; carregarTickets()">
+          <option value="">Todos os setores</option>
+          <option value="oportunidade">💼 Oportunidades comerciais</option>
+          <option value="comercial">Comercial</option>
+          <option value="financeiro">Financeiro</option>
+          <option value="suporte">Suporte técnico</option>
+          <option value="atendimento">Atendimento</option>
+        </select>
         <div class="seg" id="filtros">
           <button data-f="pendentes" class="on">Pendentes</button>
           <button data-f="aberto">Abertos</button>

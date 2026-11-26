@@ -47,10 +47,18 @@ def init_db():
                 resumo          TEXT NOT NULL,
                 resposta_sugerida TEXT,
                 resposta_humana TEXT,
-                responsavel     TEXT
+                responsavel     TEXT,
+                setor           TEXT NOT NULL DEFAULT 'atendimento',
+                tipo            TEXT NOT NULL DEFAULT 'chamado'
             );
             """
         )
+        # migração de bancos criados antes das colunas setor/tipo
+        colunas = {r["name"] for r in c.execute("PRAGMA table_info(tickets)")}
+        if "setor" not in colunas:
+            c.execute("ALTER TABLE tickets ADD COLUMN setor TEXT NOT NULL DEFAULT 'atendimento'")
+        if "tipo" not in colunas:
+            c.execute("ALTER TABLE tickets ADD COLUMN tipo TEXT NOT NULL DEFAULT 'chamado'")
 
 
 def _now():
@@ -72,14 +80,21 @@ def salvar_atendimento(d: dict) -> int:
         return cur.lastrowid
 
 
-def criar_ticket(atendimento_id: int, prioridade: str, motivo: str, resumo: str, resposta_sugerida: str | None) -> int:
+def criar_ticket(atendimento_id: int, prioridade: str, motivo: str, resumo: str, resposta_sugerida: str | None,
+                 setor: str = "atendimento", tipo: str = "chamado") -> int:
+    """tipo: 'chamado' (atendimento humano) ou 'oportunidade' (lead para o comercial)."""
     with _conn() as c:
         cur = c.execute(
-            """INSERT INTO tickets (atendimento_id, criado_em, atualizado_em, prioridade, motivo, resumo, resposta_sugerida)
-               VALUES (?,?,?,?,?,?,?)""",
-            (atendimento_id, _now(), _now(), prioridade, motivo, resumo, resposta_sugerida),
+            """INSERT INTO tickets (atendimento_id, criado_em, atualizado_em, prioridade, motivo, resumo,
+               resposta_sugerida, setor, tipo) VALUES (?,?,?,?,?,?,?,?,?)""",
+            (atendimento_id, _now(), _now(), prioridade, motivo, resumo, resposta_sugerida, setor, tipo),
         )
         return cur.lastrowid
+
+
+def atualizar_resposta(atendimento_id: int, resposta: str):
+    with _conn() as c:
+        c.execute("UPDATE atendimentos SET resposta=? WHERE id=?", (resposta, atendimento_id))
 
 
 def listar_atendimentos(limite: int = 500) -> list[dict]:
@@ -131,6 +146,8 @@ def metricas() -> dict:
         por_categoria = {r["categoria"]: r["n"] for r in q("SELECT categoria, COUNT(*) n FROM atendimentos GROUP BY categoria")}
         por_urgencia = {r["urgencia"]: r["n"] for r in q("SELECT urgencia, COUNT(*) n FROM atendimentos GROUP BY urgencia")}
         por_motivo = {r["motivo"]: r["n"] for r in q("SELECT motivo, COUNT(*) n FROM tickets GROUP BY motivo")}
+        por_setor = {r["setor"]: r["n"] for r in q("SELECT setor, COUNT(*) n FROM tickets GROUP BY setor")}
+        oportunidades = q("SELECT COUNT(*) n FROM tickets WHERE tipo = 'oportunidade'")[0]["n"]
         tickets_abertos = q("SELECT COUNT(*) n FROM tickets WHERE status != 'resolvido'")[0]["n"]
         tempo_medio = q("SELECT AVG(tempo_ms) m FROM atendimentos")[0]["m"]
         por_dia = [dict(r) for r in q(
@@ -141,7 +158,9 @@ def metricas() -> dict:
         "total": total,
         "automaticos": automaticos,
         "taxa_automacao": round(100 * automaticos / total, 1) if total else 0,
-        "transbordos": sum(por_motivo.values()),
+        "transbordos": sum(por_motivo.values()) - oportunidades,
+        "oportunidades": oportunidades,
+        "por_setor": por_setor,
         "tickets_abertos": tickets_abertos,
         "tempo_medio_ms": round(tempo_medio or 0),
         "por_status": por_status,

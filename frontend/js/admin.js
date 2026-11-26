@@ -22,6 +22,9 @@ const ROTULOS = {
   aguardando_cliente: "Aguardando cliente", critica: "Crítica", alta: "Alta", media: "Média", baixa: "Baixa",
   aberto: "Aberto", em_atendimento: "Em atendimento", resolvido: "Resolvido",
   positivo: "Positivo", neutro: "Neutro", negativo: "Negativo", muito_negativo: "Muito negativo",
+  encaminhado_comercial: "Encaminhado ao comercial",
+  comercial: "Comercial", financeiro: "Financeiro", suporte: "Suporte técnico", atendimento: "Atendimento",
+  chamado: "Chamado", oportunidade: "Oportunidade comercial",
 };
 const rot = (k) => ROTULOS[k] || k;
 
@@ -74,12 +77,14 @@ async function carregarDashboard() {
   $("#kAuto").textContent = `${m.taxa_automacao}%`;
   $("#kAutoSub").textContent = `${m.automaticos} sem intervenção humana`;
   $("#kTrans").textContent = m.transbordos;
+  $("#kOport").textContent = m.oportunidades;
   $("#kAbertos").textContent = m.tickets_abertos;
   $("#kTempo").textContent = m.tempo_medio_ms >= 1000 ? `${(m.tempo_medio_ms / 1000).toFixed(1)} s` : `${m.tempo_medio_ms} ms`;
   barras("#gCategoria", m.por_categoria);
   barras("#gUrgencia", m.por_urgencia, ["critica", "alta", "media", "baixa"]);
   barras("#gStatus", m.por_status);
   barras("#gMotivo", m.por_motivo);
+  barras("#gSetor", m.por_setor);
   const recentes = (await api("/api/atendimentos")).slice(0, 6);
   $("#recentes").innerHTML = recentes.length
     ? recentes.map((a) => `<tr onclick="location.href='historico.html'"><td>${dataHora(a.criado_em)}</td><td>${esc(a.cliente_nome || "—")}</td>
@@ -90,10 +95,13 @@ async function carregarDashboard() {
 
 // ------------------------------------------------------------ tickets
 let filtroTicket = "pendentes";
+let filtroSetor = "";
 async function carregarTickets() {
   let lista = await api("/api/tickets");
   if (filtroTicket === "pendentes") lista = lista.filter((t) => t.status !== "resolvido");
   else if (filtroTicket !== "todos") lista = lista.filter((t) => t.status === filtroTicket);
+  if (filtroSetor === "oportunidade") lista = lista.filter((t) => t.tipo === "oportunidade");
+  else if (filtroSetor) lista = lista.filter((t) => t.setor === filtroSetor);
   const abertos = document.activeElement?.closest?.(".ticket"); // não redesenha enquanto o atendente digita
   if (abertos && document.activeElement.tagName === "TEXTAREA") return;
   $("#lista").innerHTML = lista.length
@@ -106,6 +114,8 @@ function cardTicket(t) {
     <div class="ticket-top">
       <b>#${t.id} · ${esc(t.cliente_nome || "Cliente")}</b>
       <span class="chip ${t.prioridade}">${rot(t.prioridade)}</span>
+      ${t.tipo === "oportunidade" ? '<span class="chip oport">💼 Oportunidade comercial</span>' : ""}
+      <span class="chip setor">→ ${rot(t.setor)}</span>
       <span class="chip">${esc(t.motivo)}</span>
       <span class="chip st-${done ? "resolvido_humano" : "transbordo_humano"}">${rot(t.status)}${t.responsavel ? " · " + esc(t.responsavel) : ""}</span>
       <span class="when">${dataHora(t.criado_em)}</span>
