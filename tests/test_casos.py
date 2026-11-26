@@ -31,7 +31,9 @@ CASOS = [
     {"desc": "Informação inexistente", "msg": "Vocês têm aplicativo para iPhone?",
      "status": "transbordo_humano"},
     {"desc": "Cliente irritado", "msg": "ABSURDO! Pela terceira vez o sistema caiu e ninguém resolve. Péssimo serviço!!!",
-     "status": "transbordo_humano", "categoria": "reclamacao", "urgencia": "alta"},
+     "status": "transbordo_humano", "categoria": "reclamacao", "urgencia": "critica"},
+    {"desc": "Pedir um responsável", "msg": "Estou cansado de esperar. Quero falar com um responsável.",
+     "status": "transbordo_humano", "setor": "atendimento", "urgencia": "critica"},
     {"desc": "Cancelamento", "msg": "Quero cancelar minha assinatura e pedir reembolso do mês.",
      "status": "transbordo_humano", "categoria": "cancelamento_reembolso", "setor": "comercial", "urgencia": "alta"},
     {"desc": "Reclamação financeira", "msg": "Fui cobrado duas vezes na fatura deste mês.",
@@ -144,6 +146,23 @@ def test_bloqueia_pedido_de_dado_sensivel():
     assert not automation.pede_dado_sensivel("Por segurança, evite enviar dados como CPF ou senha.")
 
 
+def test_valida_mensagem_conversacional():
+    """A IA escreve acolhimento + pergunta; números, promessas e pedidos sensíveis derrubam para o texto pronto."""
+    original = automation.llm.gerar_json
+    try:
+        def fake(r):
+            automation.llm.gerar_json = lambda *a, **k: r
+            return automation.conversar("cliente_insatisfeito", "Estou insatisfeito!", "Ana", [])
+        ok = fake({"acolhimento": "Sinto muito, Ana, entendo sua frustração.", "pergunta": "O que aconteceu?"})
+        assert ok == ("Sinto muito, Ana, entendo sua frustração.", "O que aconteceu?")
+        assert fake({"acolhimento": "Retornamos em 2 horas.", "pergunta": "Ok?"}) is None          # número/prazo
+        assert fake({"acolhimento": "Vamos te dar um desconto.", "pergunta": "Pode ser?"}) is None   # promessa
+        assert fake({"acolhimento": "Entendo.", "pergunta": "Pode informar seu CPF?"}) is None      # dado sensível
+        assert fake(None) is None                                                                   # IA fora do ar
+    finally:
+        automation.llm.gerar_json = original
+
+
 def test_mascara_dados_pessoais():
     texto, achados = automation.proteger_dados("CPF 123.456.789-09, cartão 4111 1111 1111 1111")
     assert "123.456.789-09" not in texto and "4111" not in texto
@@ -155,5 +174,6 @@ if __name__ == "__main__":
     test_bloqueia_valores_inventados()
     test_bloqueia_pedido_de_dado_sensivel()
     test_mascara_dados_pessoais()
+    test_valida_mensagem_conversacional()
     print("Validações de valores, dados sensíveis e máscara: OK\n")
     sys.exit(0 if rodar() else 1)

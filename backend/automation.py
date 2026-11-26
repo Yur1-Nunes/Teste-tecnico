@@ -82,6 +82,9 @@ TERMOS_AGENDAMENTO = ["falar com um vendedor", "falar com vendedor", "falar com 
                       "agendar uma visita", "marcar uma visita", "agendar uma apresentacao",
                       "agendar uma demonstracao", "me liga", "me ligue", "me ligar", "entrem em contato comigo",
                       "entre em contato comigo", "vendedor", "consultor comercial"]
+TERMOS_ESCALONAMENTO = ["falar com um responsavel", "falar com o responsavel", "falar com responsavel",
+                        "quero um responsavel", "chama um responsavel", "gerente", "supervisor", "supervisora",
+                        "coordenador", "coordenadora", "seu chefe", "falar com o dono", "diretor"]
 TERMOS_HUMANO = ["falar com um atendente", "falar com atendente", "falar com o atendente", "falar com uma pessoa",
                  "falar com alguem", "falar com um humano", "falar com humano", "atendente humano",
                  "atendimento humano", "pessoa de verdade", "quero um atendente", "chama um atendente",
@@ -346,10 +349,18 @@ DESTINOS = {
     "contrato": ("comercial", "chamado", "alta", "Questão contratual",
                  "Entendi{nome}. Alterações e dúvidas sobre cláusulas de contrato são tratadas pela nossa equipe "
                  "comercial, então já encaminhei seu caso (protocolo #{t}). O retorno é em até 4 horas."),
-    "cliente_insatisfeito": (None, "chamado", "alta", "Alta insatisfação do cliente", None),
-    "pedido_humano": ("atendimento", "chamado", "media", "Cliente pediu atendente humano",
-                      "Claro{nome}! Já chamei um atendente da nossa equipe para continuar com você (protocolo #{t}). "
-                      "O retorno é em até 8 horas úteis. Se quiser, me conte o assunto que eu já deixo anotado."),
+    # cliente insatisfeito = risco de perder o cliente → prioridade crítica, um responsável em até 1 hora
+    "cliente_insatisfeito": ("atendimento", "chamado", "critica", "Alta insatisfação do cliente",
+                             "Sinto muito{nome}, entendo sua frustração. Já acionei um responsável da nossa equipe "
+                             "com prioridade máxima (protocolo #{t}), e ele vai falar com você em até 1 hora. "
+                             "Enquanto isso, pode me contar o que aconteceu?"),
+    "escalonamento": ("atendimento", "chamado", "critica", "Cliente pediu um responsável",
+                      "Claro{nome}, entendo. Já acionei um responsável da nossa equipe com prioridade máxima "
+                      "(protocolo #{t}), e ele vai falar com você em até 1 hora. Pode me contar o que aconteceu, "
+                      "para ele já chegar sabendo do seu caso?"),
+    "pedido_humano": ("atendimento", "chamado", "alta", "Cliente pediu atendente humano",
+                      "Claro{nome}! Já chamei um atendente da nossa equipe para continuar com você (protocolo #{t}), "
+                      "e o retorno é em até 4 horas. Me conta o assunto, para ele já chegar sabendo?"),
     "negociacao": ("comercial", "oportunidade", "alta", "Negociação de valores/condições",
                    "Boa pergunta{nome}! Condições especiais e descontos são definidos pelo nosso time de vendas, "
                    "então já passei seu pedido para um consultor (protocolo #{t}). Ele retorna com prioridade, "
@@ -366,6 +377,100 @@ DESTINOS = {
 SETOR_POR_CATEGORIA = {"duvida_comercial": "comercial", "suporte_tecnico": "suporte"}
 ORDEM_URGENCIA = {u: i for i, u in enumerate(URGENCIAS)}
 
+# ------------------------------------------------------- mensagens conversacionais (IA + fatos fixos)
+# A IA escreve o acolhimento e UMA pergunta para entender o problema; os FATOS (protocolo, setor, prazo)
+# são sempre acrescentados por regra. Se a IA falhar ou escrever algo proibido, usamos o texto pronto.
+FATOS = {
+    "financeiro": "Já encaminhei ao nosso time financeiro (protocolo #{t}), que vai analisar e retornar em até 4 horas.",
+    "cancelamento_reembolso": "Registrei seu pedido no protocolo #{t} e nossa equipe vai falar com você em até 4 horas.",
+    "contrato": "Encaminhei para a equipe comercial, que cuida dos contratos (protocolo #{t}); o retorno é em até 4 horas.",
+    "cliente_insatisfeito": "Já acionei um responsável da nossa equipe com prioridade máxima (protocolo #{t}), "
+                            "e ele vai falar com você em até 1 hora.",
+    "escalonamento": "Já acionei um responsável da nossa equipe com prioridade máxima (protocolo #{t}), "
+                     "e ele vai falar com você em até 1 hora.",
+    "pedido_humano": "Já chamei um atendente para continuar com você (protocolo #{t}); o retorno é em até 4 horas.",
+    "negociacao": "Já passei seu pedido para um consultor (protocolo #{t}), que retorna com prioridade em até 4 horas.",
+    "orcamento": "Registrei seu interesse (protocolo #{t}) e um consultor comercial vai falar com você em até 1 dia útil.",
+    "agendamento": "Um consultor comercial vai entrar em contato em até 1 dia útil para agendar a conversa (protocolo #{t}).",
+    "sem_cobertura_kb": "Encaminhei sua pergunta para um especialista (protocolo #{t}), que responde {prazo}.",
+    "baixa_confianca": "Encaminhei sua pergunta para um especialista (protocolo #{t}), que responde {prazo}.",
+    "continuacao": "Já anexei isso ao seu protocolo #{t}, e o retorno da equipe é {prazo}.",
+}
+SITUACOES = {
+    "cliente_insatisfeito": "O cliente está insatisfeito. Um responsável humano já foi acionado com prioridade. "
+                            "Acolha a frustração dele sem se justificar e pergunte o que aconteceu.",
+    "escalonamento": "O cliente pediu para falar com um responsável/supervisor, que já foi acionado. "
+                     "Acolha e pergunte o que aconteceu, para o responsável já chegar sabendo.",
+    "pedido_humano": "O cliente pediu um atendente humano, que já foi acionado. Pergunte o assunto para adiantar.",
+    "financeiro": "O cliente relata um problema de cobrança; o financeiro já foi acionado. Acolha e peça a "
+                  "informação que ajuda a análise (qual fatura ou cobrança, sem pedir dados de cartão).",
+    "cancelamento_reembolso": "O cliente quer cancelar ou pedir reembolso; a equipe vai analisar. Acolha sem tentar "
+                              "convencer e pergunte, com cuidado, o motivo (pode ser algo que conseguimos resolver).",
+    "contrato": "O cliente tem uma questão sobre contrato; a equipe comercial foi acionada. Pergunte o que ele precisa.",
+    "negociacao": "O cliente quer negociar condições; um consultor foi acionado. Pergunte o tamanho da empresa ou "
+                  "quantos usuários, para o consultor preparar a proposta.",
+    "orcamento": "O cliente quer contratar/receber proposta; um consultor foi acionado. Pergunte qual é a necessidade "
+                 "principal (suporte, infraestrutura ou sistema) e o porte da empresa.",
+    "agendamento": "O cliente quer falar com um vendedor; um consultor foi acionado. Pergunte o melhor período do dia "
+                   "para o contato.",
+    "sem_cobertura_kb": "Não temos essa informação na base; um especialista vai responder. Pergunte um detalhe que "
+                        "ajude o especialista a responder melhor.",
+    "baixa_confianca": "Não temos certeza da resposta; um especialista vai responder. Pergunte um detalhe que ajude.",
+    "continuacao": "O cliente já tem um protocolo aberto e acabou de mandar mais informações. Mostre que entendeu "
+                   "o que ele contou (com as palavras dele). NÃO pergunte de novo o que aconteceu: se ainda faltar "
+                   "um detalhe útil (quando, onde, quem foi afetado), pergunte só ele; se não faltar, deixe a "
+                   "pergunta vazia.",
+    "ambigua": "A mensagem está vaga e ainda não há chamado aberto. Somos uma empresa de TI: tente entender o problema "
+               "com uma pergunta específica baseada no que o cliente escreveu (ex.: o que não funciona, desde quando, "
+               "se afeta mais pessoas).",
+    "fora_escopo": "O cliente perguntou algo que a Dino Tech NÃO faz. Diga isso com gentileza e, se houver relação, "
+                   "mencione o serviço nosso mais próximo, usando SOMENTE esta lista: {servicos}. "
+                   "Na pergunta, ofereça ajuda com tecnologia.",
+}
+PROMPT_CONVERSA = """Você é o assistente virtual da Dino Tech (soluções de tecnologia, infraestrutura de TI e suporte
+técnico para empresas), conversando pelo WhatsApp.
+SITUAÇÃO: {situacao}
+Escreva como um atendente humano experiente e caloroso: mostre que entendeu o que o cliente disse (use as palavras dele)
+e faça UMA pergunta curta e útil.
+REGRAS OBRIGATÓRIAS:
+- NÃO escreva números, prazos, valores, horários nem protocolo (o sistema acrescenta esses fatos).
+- NÃO diga que acionou, chamou ou encaminhou alguém (o sistema já informa isso logo depois do seu texto).
+- Só cumprimente ("olá", "oi") se for a primeira mensagem da conversa.
+- NÃO prometa reembolso, desconto, cancelamento, alteração de contrato nem que o problema será resolvido.
+- NÃO peça CPF, senha nem dados de cartão.
+- Não se justifique nem culpe o cliente. Português do Brasil, sem markdown, sem exageros.
+Responda APENAS com JSON: {{"acolhimento": "1 a 2 frases", "pergunta": "1 frase terminando com ? (ou vazio)"}}"""
+RE_JA_ENCAMINHOU = re.compile(r"\b(acionei|acionamos|encaminhei|encaminhamos|chamei|chamamos|protocolo)\b")
+RE_PROMESSA = re.compile(r"\b(vamos|iremos|vou|garanto|garantimos|prometo|com certeza|ja)\b\W+(?:\w+\W+){0,5}?"
+                         r"(reembols|estorn|desconto|cancelad|alterad|devolv|isent|resolvid|gratuit)")
+
+
+def conversar(situacao: str, texto: str, nome: str | None, historico: list[dict]) -> tuple[str, str] | None:
+    """Acolhimento + pergunta escritos pela IA, validados por regra. None = usar o texto pronto."""
+    if situacao == "fora_escopo":
+        # sem a numeração "1) 2) 3)", que a IA copiaria e a validação (sem números) rejeitaria
+        servicos = re.sub(r"\d\)\s*", "", next(a["conteudo"] for a in KB if a["id"] == "SRV-01"))
+        desc = SITUACOES[situacao].format(servicos=servicos)
+    else:
+        desc = SITUACOES[situacao]
+    r = llm.gerar_json(f"{_conversa(historico)}Cliente: {nome or 'cliente'} "
+                       f"(primeira mensagem da conversa: {'sim' if not historico else 'não'})\n"
+                       f"Mensagem atual: \"\"\"{texto}\"\"\"", PROMPT_CONVERSA.format(situacao=desc))
+    if not r or not isinstance(r.get("acolhimento"), str) or not isinstance(r.get("pergunta"), str):
+        return None
+    acolhimento, pergunta = r["acolhimento"].strip(), r["pergunta"].strip()
+    tudo = f"{acolhimento} {pergunta}"
+    if (not acolhimento or re.search(r"\d", tudo) or pede_dado_sensivel(tudo)
+            or RE_PROMESSA.search(normalizar(tudo)) or len(tudo) > 420):
+        return None
+    if RE_JA_ENCAMINHOU.search(normalizar(acolhimento)):
+        # a IA repetiu o encaminhamento: tenta ficar só com as frases que não falam disso
+        frases = [f for f in re.split(r"(?<=[.!])\s+", acolhimento) if not RE_JA_ENCAMINHOU.search(normalizar(f))]
+        if not frases:
+            return None
+        acolhimento = " ".join(frases)
+    return acolhimento, (pergunta if pergunta.endswith("?") else "")
+
 
 def regra_de_encaminhamento(n: str, texto: str, cls: dict) -> tuple[str | None, str]:
     """Regras fixas, na ordem de prioridade. Retorna (motivo, explicação) ou (None, '')."""
@@ -380,6 +485,7 @@ def regra_de_encaminhamento(n: str, texto: str, cls: dict) -> tuple[str | None, 
          cls["sentimento"] == "muito_negativo" or cls["categoria"] == "reclamacao"),
         # Atendente, orçamento e vendedor só por pedido explícito (termos): nos testes, a IA sugeria
         # "atendente" para perguntas que o FAQ responde (ex.: "minha internet está lenta").
+        ("escalonamento", _tem(n, TERMOS_ESCALONAMENTO), False),
         ("pedido_humano", _tem(n, TERMOS_HUMANO), False),
         ("negociacao", _tem(n, TERMOS_NEGOCIACAO), ia == "negociacao"),
         ("orcamento", _tem(n, TERMOS_ORCAMENTO), False),
@@ -453,18 +559,28 @@ def processar_mensagem(texto: str, nome: str | None = None, telefone: str | None
         etapa("Regra de encaminhamento", f"{DESTINOS[motivo][3]} ({porque})", "regra")
         if motivo == "cancelamento_reembolso":
             resultado["categoria"] = "cancelamento_reembolso"
-        elif motivo in ("risco_juridico", "cliente_insatisfeito", "financeiro"):
+        elif motivo in ("risco_juridico", "cliente_insatisfeito", "escalonamento", "financeiro"):
             resultado["categoria"] = "reclamacao"
         elif motivo in ("negociacao", "orcamento", "agendamento", "contrato") and resultado["categoria"] in ("ambigua", "fora_escopo"):
             resultado["categoria"] = "duvida_comercial"
     elif cls["categoria"] == "ambigua":
-        etapa("Resposta", "Mensagem ambígua → pedido de esclarecimento (sem chamado)", "regra")
-        resposta = (MSG_AMBIGUA if not historico else
-                    f"Não entendi bem{vocativo}. Pode me explicar com um pouco mais de detalhe o que você precisa?")
-        resultado.update(status="aguardando_cliente", resposta=resposta)
+        resultado["status"] = "aguardando_cliente"
+        if not protocolo_aberto:  # com protocolo aberto, o bloco de continuidade responde
+            conv = conversar("ambigua", texto, nome, historico) if texto else None
+            if conv:
+                etapa("Resposta", "Mensagem vaga → pergunta para entender o problema (sem chamado)", "ia")
+                resultado["resposta"] = " ".join(filter(None, conv))
+            else:
+                etapa("Resposta", "Mensagem ambígua → pedido de esclarecimento (sem chamado)", "regra")
+                resultado["resposta"] = (MSG_AMBIGUA if not historico else f"Não entendi bem{vocativo}. Pode me "
+                                         "explicar com um pouco mais de detalhe o que você precisa?")
     elif cls["categoria"] == "fora_escopo":
-        etapa("Resposta", "Fora do escopo → informa que precisa de atendimento especializado", "regra")
-        resultado.update(status="fora_escopo", resposta=MSG_FORA_ESCOPO)
+        conv = conversar("fora_escopo", texto, nome, historico)
+        if conv:
+            etapa("Resposta", "Fora do escopo → explica o que fazemos e oferece ajuda (lista de serviços do FAQ)", "ia")
+        else:
+            etapa("Resposta", "Fora do escopo → informa que precisa de atendimento especializado", "regra")
+        resultado.update(status="fora_escopo", resposta=" ".join(filter(None, conv)) if conv else MSG_FORA_ESCOPO)
     elif protocolo_aberto and not assunto_proprio:
         # ex.: "quero falar agora" logo após pedir atendente → é insistência, não uma pergunta nova
         etapa("Continuidade", "Sem assunto novo e o cliente já tem protocolo aberto", "regra")
@@ -527,7 +643,7 @@ def processar_mensagem(texto: str, nome: str | None = None, telefone: str | None
     aberto = None
     if motivo or resultado.get("status") == "aguardando_cliente":
         aberto = db.chamado_aberto_do_cliente(telefone)
-        mesmo_assunto = (not motivo or motivo in ("pedido_humano", "cliente_insatisfeito")
+        mesmo_assunto = (not motivo or motivo in ("pedido_humano", "cliente_insatisfeito", "escalonamento")
                          or (aberto and resultado.get("setor") == aberto["setor"]))
         if aberto and mesmo_assunto:
             resultado.pop("_ticket", None)
@@ -537,13 +653,27 @@ def processar_mensagem(texto: str, nome: str | None = None, telefone: str | None
                 prazo = "em até 1 dia útil"
             else:
                 prazo = PRAZO[prioridade]
+            conv = conversar("continuacao", texto, nome, historico) if texto else None
+            if conv:
+                resposta = " ".join(filter(None, [conv[0], FATOS["continuacao"].format(t=ticket_id, prazo=prazo),
+                                                  conv[1]]))
+            else:
+                resposta = MSG_JA_EM_ATENDIMENTO.format(nome=vocativo, t=ticket_id, prazo=prazo)
             resultado.update(urgencia=prioridade, setor=aberto["setor"], tipo=aberto["tipo"],
-                             motivo_transbordo=motivo or "continuacao",
-                             status="encaminhado_comercial" if aberto["tipo"] == "oportunidade" else "transbordo_humano",
-                             resposta=MSG_JA_EM_ATENDIMENTO.format(nome=vocativo, t=ticket_id, prazo=prazo))
+                             motivo_transbordo=motivo or "continuacao", resposta=resposta,
+                             status="encaminhado_comercial" if aberto["tipo"] == "oportunidade" else "transbordo_humano")
             db.anexar_ao_chamado(ticket_id, texto or "(vazia)", prioridade)
             etapa("Continuidade", f"Cliente já tem o protocolo #{ticket_id} aberto: mensagem anexada a ele, "
                                   "sem abrir outro", "regra")
+    elif resultado.get("status") == "respondido_ia" and protocolo_aberto:
+        # a IA respondeu, mas há um atendente a caminho: ele precisa ver o que mais foi conversado
+        db.anexar_ao_chamado(protocolo_aberto["id"], f"{texto} (respondido pela IA)", protocolo_aberto["prioridade"])
+        etapa("Continuidade", f"Mensagem também anexada ao protocolo aberto #{protocolo_aberto['id']}", "regra")
+
+    # mensagem do encaminhamento: acolhimento + pergunta pela IA; protocolo e prazo por regra
+    conv_ticket = None
+    if "_ticket" in resultado and motivo in SITUACOES and texto:
+        conv_ticket = conversar(motivo, texto, nome, historico)
 
     resultado["tempo_ms"] = int((time.perf_counter() - t0) * 1000)
     resultado["motor"] = motor
@@ -554,7 +684,12 @@ def processar_mensagem(texto: str, nome: str | None = None, telefone: str | None
     if "_ticket" in resultado:
         prioridade, rotulo, resumo, sugestao, setor, tipo, msg = resultado.pop("_ticket")
         ticket_id = db.criar_ticket(atendimento_id, prioridade, rotulo, resumo, sugestao, setor, tipo)
-        resultado["resposta"] = msg.format(t=ticket_id, nome=vocativo)
+        if conv_ticket:
+            fato = FATOS[motivo].format(t=ticket_id, prazo=PRAZO[prioridade])
+            resultado["resposta"] = " ".join(filter(None, [conv_ticket[0], fato, conv_ticket[1]]))
+            etapa("Mensagem ao cliente", "Acolhimento e pergunta escritos pela IA; protocolo e prazo pela regra", "ia")
+        else:
+            resultado["resposta"] = msg.format(t=ticket_id, nome=vocativo)
         nome_tipo = "Oportunidade comercial" if tipo == "oportunidade" else "Chamado"
         etapa(nome_tipo, f"{nome_tipo} #{ticket_id} → setor {setor} (prioridade {prioridade})", "regra")
         db.atualizar_resposta(atendimento_id, resultado["resposta"])

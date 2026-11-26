@@ -55,7 +55,7 @@ Abra **http://localhost:8000**.
 python -m tests.test_casos      # ou: pytest
 ```
 
-Roda os 20 cenários abaixo e mais 3 conversas de várias mensagens contra a API (com banco temporário, sem sujar a demo) e confere situação, categoria, setor, tipo, urgência e a fonte citada. Também testa direto as validações de valores inventados, pedidos de dado sensível e a máscara de CPF/cartão.
+Roda os 21 cenários abaixo e mais 3 conversas de várias mensagens contra a API (com banco temporário, sem sujar a demo) e confere situação, categoria, setor, tipo, urgência e a fonte citada. Também testa direto as validações de valores inventados, pedidos de dado sensível e a máscara de CPF/cartão.
 
 | # | Cenário | Mensagem | Resultado esperado |
 |---|---|---|---|
@@ -63,7 +63,7 @@ Roda os 20 cenários abaixo e mais 3 conversas de várias mensagens contra a API
 | 2 | Suporte coberto | "Esqueci minha senha e não consigo acessar minha conta" | Respondido pela IA (fonte SUP-01) |
 | 3–6 | Perguntas do FAQ | Nuvem AWS, prazo de chamado, fidelidade, atendimento avulso | Respondido pela IA (SRV-02, PRZ-02, CAN-01, PRC-03) |
 | 7 | **Informação inexistente** | "Vocês têm aplicativo para iPhone?" | Chamado: *não coberto pelo FAQ* |
-| 8 | **Cliente irritado** | "ABSURDO! … Péssimo serviço!!!" | Chamado, alta: *insatisfação* |
+| 8 | **Cliente irritado** | "ABSURDO! … Péssimo serviço!!!" | Chamado, **crítica**: *insatisfação* |
 | 9 | Cancelamento | "Quero cancelar minha assinatura e pedir reembolso" | Chamado → **comercial**, alta |
 | 10 | Reclamação financeira | "Fui cobrado duas vezes na fatura deste mês." | Chamado → **financeiro**, alta |
 | 11 | Contrato | "Quero alterar o contrato para incluir mais uma filial." | Chamado → **comercial**, alta |
@@ -71,6 +71,7 @@ Roda os 20 cenários abaixo e mais 3 conversas de várias mensagens contra a API
 | 13 | Orçamento | "Quero contratar o suporte gerenciado para minha empresa…" | **Oportunidade comercial**, média |
 | 14 | Falar com vendedor | "Quero falar com um vendedor, por favor." | **Oportunidade comercial**, média |
 | 14b | **Pedir atendente** | "quero falar com um atendente" | Chamado → **atendimento** (não é vendedor) |
+| 14c | **Pedir um responsável** | "Estou cansado de esperar. Quero falar com um responsável." | Chamado → atendimento, **crítica** (1 hora) |
 | 15 | Risco jurídico | "Vou abrir reclamação no Procon…" | Chamado, crítica |
 | 16 | Fora do escopo | "Qual a previsão do tempo pra amanhã?" | Informa que precisa de atendimento especializado |
 | 17 | **Ambígua** | "oi, não funciona" | Pede esclarecimento, sem chamado |
@@ -83,6 +84,10 @@ Os mesmos casos estão como botões dentro do chat, para a demonstração ao viv
 
 ## Conversa: memória e continuidade
 
+- **Acolher e entender antes de encaminhar:** nos encaminhamentos, mensagens vagas e assuntos fora do escopo, a IA escreve um acolhimento com as palavras do cliente e **uma pergunta para entender o problema** ("o que aconteceu?", "desde quando?"). Os **fatos** (protocolo, setor, prazo) são sempre acrescentados por regra: a IA é proibida de escrever números, prazos, valores, promessas de reembolso/desconto ou de pedir dados sensíveis. Se escrever, a mensagem é descartada e entra o texto pronto.
+  > **Cliente:** Estou muito insatisfeito com o atendimento de vocês!
+  > **Bot:** Eu entendo perfeitamente a sua insatisfação com o atendimento. Já acionei um responsável da nossa equipe com prioridade máxima (protocolo #1), e ele vai falar com você em até 1 hora. O que aconteceu para você se sentir assim?
+- **Cliente insatisfeito ou que pede um responsável** vira prioridade **crítica** (retorno em até 1 hora): é o cliente com maior risco de ser perdido.
 - **Memória:** o bot considera as últimas mensagens do mesmo cliente (mesmo telefone, última hora). Perguntas de continuação funcionam: "Quanto custa o Profissional?" → "e qual o mínimo de usuários?" → "O mínimo é de 5 usuários."
 - **Um protocolo por assunto:** se o cliente já tem um chamado aberto e insiste ("quero falar agora"), a mensagem é **anexada ao mesmo protocolo**, sem abrir outro, e o cliente recebe o prazo atualizado.
 - **Saudações** ("oi", "bom dia") recebem boas-vindas na hora, sem chamada de IA.
