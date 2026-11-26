@@ -115,3 +115,18 @@ if (location.hash === "#chat-trace") {
 }
 // roda do mouse rola a fileira de casos de teste na horizontal
 $("#quick").addEventListener("wheel", (e) => { if (e.deltaY) { e.preventDefault(); e.currentTarget.scrollLeft += e.deltaY; } }, { passive: false });
+
+// Cliente simulado: a cada visita sorteia um nome e telefone fictícios (telefone novo = conversa nova).
+const NOMES = ["Ana Ribeiro", "Bruno Carvalho", "Camila Duarte", "Diego Martins", "Eduarda Lima", "Felipe Rocha",
+  "Gabriela Nunes", "Henrique Alves", "Isabela Costa", "João Pereira", "Larissa Mendes", "Lucas Ferreira",
+  "Marina Teixeira", "Otávio Barros", "Patrícia Gomes", "Rafael Moreira", "Sofia Cardoso", "Thiago Azevedo"];
+function novoCliente() {
+  const nome = NOMES[Math.floor(Math.random() * NOMES.length)];
+  const ddd = [11, 19, 21, 31, 41, 51, 61, 71][Math.floor(Math.random() * 8)];
+  const num = () => String(Math.floor(Math.random() * 10000)).padStart(4, "0");
+  $("#nome").value = nome;
+  $("#telefone").value = `+55 ${ddd} 9${num()}-${num()}`;
+  body.querySelectorAll(".msg:not(:first-child), .typing").forEach((el) => el.remove());
+}
+$("#btnNovoCliente").onclick = novoCliente;
+novoCliente();

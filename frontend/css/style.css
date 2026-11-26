@@ -260,3 +260,5 @@ td .clip { max-width: 360px; overflow: hidden; text-overflow: ellipsis; display:
 .chip.st-encaminhado_comercial { background: #ede9fe; color: #5b21b6; }
 .chip.oport { background: #ede9fe; color: #5b21b6; }
 .chip.setor { background: #e0ecff; color: #1d4ed8; }
+.sim-bar .novo-cliente { flex: none; width: 28px; height: 28px; border-radius: 8px; border: 1px solid var(--border); background: #fff; color: #1a73d1; font-size: 15px; line-height: 1; }
+.sim-bar .novo-cliente:hover { background: #e8f1fc; }
