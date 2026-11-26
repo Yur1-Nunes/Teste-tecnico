@@ -56,10 +56,10 @@
   <section class="chat" aria-label="Chat WhatsApp">
     <div class="chat-head">
       <img class="avatar" src="img/logo.png" alt="" />
-      <div class="grow"><b>Dino Tech</b><small id="motor">conectando…</small></div>
-      <button id="btnTrace" title="Mostrar bastidores da IA">
-        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
-      </button>
+      <div class="grow"><b>Dino Tech</b><small><i class="dot"></i>Assistente virtual</small></div>
+      <label class="trace-toggle" title="Mostrar as etapas de IA e de regra de cada resposta">
+        <input type="checkbox" id="chkTrace" /> bastidores
+      </label>
       <button id="btnClose" title="Fechar">
         <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
       </button>
@@ -69,16 +69,16 @@
       <input id="telefone" value="+55 11 98888-1234" />
     </div>
     <div class="chat-body" id="chatBody">
-      <div class="msg sys">Simulação de conversa via WhatsApp · clique no 👁 para ver os bastidores da IA</div>
       <div class="msg in">Olá! 👋 Sou o assistente virtual da Dino Tech. Como posso ajudar?<time>agora</time></div>
     </div>
     <div class="quick" id="quick"></div>
     <form class="chat-input" id="form">
-      <input id="texto" placeholder="Digite uma mensagem" autocomplete="off" />
+      <input id="texto" placeholder="Digite sua mensagem..." autocomplete="off" />
       <button type="submit" title="Enviar">
-        <svg class="icon" viewBox="0 0 24 24" fill="currentColor"><path d="M2 21l21-9L2 3v7l15 2-15 2z"/></svg>
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>
       </button>
     </form>
+    <p class="chat-foot">Assistente com IA · casos sensíveis são encaminhados a um atendente</p>
   </section>
 
   <button class="wa-fab" id="fab" title="Atendimento pelo WhatsApp">

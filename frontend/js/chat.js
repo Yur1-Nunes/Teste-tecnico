@@ -98,15 +98,13 @@ const toggle = () => {
 };
 $("#fab").onclick = toggle;
 $("#btnClose").onclick = toggle;
-$("#btnTrace").onclick = () => document.body.classList.toggle("show-trace");
-
-fetch("/api/status")
-  .then((r) => r.json())
-  .then((s) => ($("#motor").textContent = `disponível · ${s.motor_ia}`))
-  .catch(() => ($("#motor").textContent = "indisponível"));
+$("#chkTrace").onchange = (e) => document.body.classList.toggle("show-trace", e.target.checked);
 
 // Atalhos para a apresentação: index.html#chat abre o chat; #chat-trace já mostra os bastidores.
 if (location.hash.startsWith("#chat")) toggle();
-if (location.hash === "#chat-trace") document.body.classList.add("show-trace");
+if (location.hash === "#chat-trace") {
+  $("#chkTrace").checked = true;
+  document.body.classList.add("show-trace");
+}
 // roda do mouse rola a fileira de casos de teste na horizontal
 $("#quick").addEventListener("wheel", (e) => { if (e.deltaY) { e.preventDefault(); e.currentTarget.scrollLeft += e.deltaY; } }, { passive: false });
