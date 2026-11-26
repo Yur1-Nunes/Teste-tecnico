@@ -4,7 +4,7 @@
     "secao": "Informações institucionais",
     "categoria": "duvida_comercial",
     "pergunta": "Quem é a Dino Tech?",
-    "palavras_chave": ["quem sao", "quem e a", "sobre a empresa", "historia", "fundada", "experiencia", "clientes atendidos", "certificacoes"],
+    "palavras_chave": ["quem sao", "quem e a", "sobre a empresa", "historia", "fundada", "experiencia", "clientes atendidos", "certificacoes", "pequenas empresas", "pequena empresa", "medias empresas", "media empresa", "porte"],
     "conteudo": "A Dino Tech foi fundada em 2015 em São Paulo e atua em três frentes: soluções de tecnologia, infraestrutura de TI e suporte técnico para pequenas e médias empresas. Atendemos mais de 300 clientes ativos com uma equipe de 60 profissionais certificados Microsoft, AWS e Cisco."
   },
   {
@@ -28,7 +28,7 @@
     "secao": "Produtos e serviços",
     "categoria": "duvida_comercial",
     "pergunta": "Quais serviços a Dino Tech oferece?",
-    "palavras_chave": ["servicos", "o que voces fazem", "solucoes", "oferecem", "portfolio", "trabalham com"],
+    "palavras_chave": ["servicos", "o que voces fazem", "solucoes", "oferecem", "portfolio", "trabalham com", "o que a dino tech faz", "o que a empresa faz", "o que faz"],
     "conteudo": "Atuamos em três linhas: 1) Soluções de tecnologia: sistemas web sob medida, automação de processos, integrações e consultoria; 2) Infraestrutura de TI: redes, servidores, nuvem, cópias de segurança e proteção; 3) Suporte técnico: atendimento técnico remoto e presencial, manutenção preventiva e gestão de computadores."
   },
   {
@@ -36,7 +36,7 @@
     "secao": "Produtos e serviços",
     "categoria": "duvida_comercial",
     "pergunta": "O que inclui o serviço de infraestrutura de TI?",
-    "palavras_chave": ["infraestrutura", "redes", "cabeamento", "wi-fi", "wifi", "servidor", "servidores", "nuvem", "cloud", "aws", "azure", "firewall", "microsoft 365", "google workspace", "migracao"],
+    "palavras_chave": ["infraestrutura", "redes", "cabeamento", "wi-fi", "wifi", "servidor", "servidores", "nuvem", "cloud", "aws", "azure", "firewall", "microsoft 365", "google workspace", "migracao", "instalacao", "instalar", "configuracao", "configurar", "manutencao de servidores"],
     "conteudo": "Projetamos e implantamos redes cabeadas e Wi-Fi, servidores físicos e virtuais, migração para nuvem (AWS e Azure), firewall e VPN, cópia de segurança gerenciada, feita diariamente e retenção de 30 dias, e administração de Microsoft 365 e Google Workspace."
   },
   {
@@ -68,7 +68,7 @@
     "secao": "Preços e orçamentos",
     "categoria": "duvida_comercial",
     "pergunta": "Como funciona o orçamento de projetos?",
-    "palavras_chave": ["orcamento", "orcamentos", "proposta", "cotacao", "projeto", "levantamento", "visita tecnica"],
+    "palavras_chave": ["orcamento", "orcamentos", "proposta", "cotacao", "projeto", "levantamento", "visita tecnica", "solicitar um orcamento", "solicitar orcamento", "pedir um orcamento", "como solicito"],
     "conteudo": "Projetos de infraestrutura e de desenvolvimento são orçados sob medida. Fazemos uma reunião ou visita técnica de levantamento gratuita e enviamos a proposta em até 3 dias úteis. A proposta tem validade de 30 dias."
   },
   {
@@ -84,7 +84,7 @@
     "secao": "Contratação e planos",
     "categoria": "duvida_comercial",
     "pergunta": "Como faço para contratar?",
-    "palavras_chave": ["contratar", "contratacao", "como faco para", "assinar", "fechar negocio", "quero comecar", "como comeco"],
+    "palavras_chave": ["contratar", "contratacao", "como faco para", "assinar", "fechar negocio", "quero comecar", "como comeco", "contratar os servicos", "contratar o servico"],
     "conteudo": "São 4 etapas: 1) diagnóstico gratuito com um consultor; 2) envio da proposta; 3) assinatura digital do contrato; 4) implantação inicial, quando levantamos acessos e equipamentos. Para iniciar, fale com o time comercial pelo (11) 4000-1234 ou comercial@dinotech.com.br."
   },
   {
@@ -220,7 +220,7 @@
     "secao": "Suporte técnico",
     "categoria": "suporte_tecnico",
     "pergunta": "Como abro um chamado de suporte?",
-    "palavras_chave": ["chamado", "abrir chamado", "abrir um chamado", "ticket", "solicitar suporte", "pedir suporte"],
+    "palavras_chave": ["chamado", "abrir chamado", "abrir um chamado", "ticket", "solicitar suporte", "pedir suporte", "abro", "como abro um chamado"],
     "conteudo": "Abra chamados pelo Portal do Cliente, por este WhatsApp, por suporte@dinotech.com.br ou pelo (11) 4000-1234. Informe seu nome, a empresa, o que aconteceu e, se possível, capturas de tela. Você recebe o número do protocolo na hora."
   },
   {

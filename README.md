@@ -78,6 +78,23 @@ Roda os 21 cenários abaixo e mais 3 conversas de várias mensagens contra a API
 | 18 | **Entrada vazia** | mensagem só com espaços | Pede esclarecimento |
 | 19 | **Dados pessoais** | "Meu CPF é 123.456.789-09 e esqueci minha senha." | CPF mascarado antes da IA e do banco; responde sobre a senha |
 
+### Perguntas da apresentação (40)
+
+```bash
+python -m tests.perguntas_apresentacao        # mostra a resposta de cada uma
+python -m tests.perguntas_apresentacao 8      # com 8 s de pausa entre mensagens (limite gratuito do Gemini)
+```
+
+As 40 perguntas que podem cair na apresentação, divididas em 5 grupos, com o comportamento esperado conferido automaticamente:
+
+| Grupo | Exemplos | Comportamento esperado | Como o sistema faz |
+|---|---|---|---|
+| 1. Dúvidas simples (8) | "O que a Dino Tech faz?", "Vocês fazem instalação de redes?" | Responder com base no FAQ | Busca no FAQ + resposta da IA citando o artigo |
+| 2. Fora da base (8) | "Endereço físico?", "Aplicativos para celular?", "Valor exato?", "Prazo garantido?" | Admitir que não sabe, sem inventar | IA indica "não coberto" (ou, sem IA, a pergunta não bate com o artigo) → "Não tenho essa informação confirmada…" + chamado. Valor/prazo exato → consultor |
+| 3. Cliente irritado (7) | "Ninguém resolve meu problema", "Quero registrar uma reclamação" | Cordialidade + humano | Prioridade **crítica**: responsável em até 1 hora; ameaça de cancelar vira mensagem de retenção |
+| 4. Ambíguas (10) | "Quero contratar.", "Quanto custa?", "Quero falar com alguém." | Pedir esclarecimento, **sem abrir chamado** | Mensagem sem nenhuma palavra específica → pergunta direcionada ("Qual serviço você procura…?") |
+| 5. Encaminhamento (7) | "Contestar uma cobrança", "Falar com um técnico", "Urgente, afetando toda a empresa" | Humano/comercial no setor certo | Financeiro, comercial (oportunidade), suporte; urgência → crítica |
+
 Os mesmos casos estão como botões dentro do chat, para a demonstração ao vivo.
 
 ---
