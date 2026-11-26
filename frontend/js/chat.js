@@ -102,8 +102,8 @@ $("#btnTrace").onclick = () => document.body.classList.toggle("show-trace");
 
 fetch("/api/status")
   .then((r) => r.json())
-  .then((s) => ($("#motor").textContent = `online · ${s.motor_ia}`))
-  .catch(() => ($("#motor").textContent = "offline"));
+  .then((s) => ($("#motor").textContent = `disponível · ${s.motor_ia}`))
+  .catch(() => ($("#motor").textContent = "indisponível"));
 
 // Atalhos para a apresentação: index.html#chat abre o chat; #chat-trace já mostra os bastidores.
 if (location.hash.startsWith("#chat")) toggle();

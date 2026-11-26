@@ -10,7 +10,7 @@ A **Dino Tech** presta **soluções de tecnologia, infraestrutura de TI e suport
 | Interação do chat e do painel | JavaScript puro |
 | Lógica de automação | Python |
 | API (frontend ↔ backend) | FastAPI |
-| Inteligência artificial | Google Gemini (`gemini-2.5-flash`) |
+| Inteligência artificial | Google Gemini (`gemini-3.5-flash-lite`) |
 | Armazenamento | SQLite |
 
 ![Site com chat](docs/img/index.png)
@@ -33,21 +33,21 @@ uvicorn backend.main:app --reload
 
 Abra **http://localhost:8000**.
 
-> **Sem chave do Gemini o sistema continua funcionando** em modo *regras* (fallback determinístico). Na apresentação isso é uma garantia: queda da API de IA não derruba o atendimento.
+> **Sem chave do Gemini o sistema continua funcionando** em modo *regras* (modo de reserva determinístico). Na apresentação isso é uma garantia: queda da API de IA não derruba o atendimento.
 
 ### As 4 telas
 
 | Tela | URL | O que mostra |
 |---|---|---|
 | 1. Site + chat | `/index.html` (`#chat` abre o chat direto) | Página da empresa com o balão do WhatsApp. O chat tem botões com os casos de teste e um 👁 que mostra os "bastidores" (cada etapa marcada como **IA** ou **REGRA**). |
-| 2. Dashboard | `/dashboard.html` | Total, taxa de automação, transbordos, tickets pendentes, tempo médio e gráficos por categoria, urgência, status e motivo. |
-| 3. Fila de tickets | `/tickets.html` | Casos que a IA **não** respondeu, ordenados por prioridade, com resumo estruturado. O atendente assume, responde e resolve. |
+| 2. Painel | `/dashboard.html` | Total, taxa de automação, transbordos, chamados pendentes, tempo médio e gráficos por categoria, urgência, situação e motivo. |
+| 3. Fila de chamados | `/tickets.html` | Casos que a IA **não** respondeu, ordenados por prioridade, com resumo estruturado. O atendente assume, responde e resolve. |
 | 4. Histórico | `/historico.html` | Todos os atendimentos com busca, filtros, detalhe e exportação CSV. |
 | FAQ público | `/faq.html` | As perguntas frequentes por categoria, com busca. É a mesma base que a IA consulta. |
 
-| Dashboard | Fila de tickets |
+| Painel | Fila de chamados |
 |---|---|
-| ![Dashboard](docs/img/dashboard.png) | ![Tickets](docs/img/tickets.png) |
+| ![Painel](docs/img/dashboard.png) | ![Fila de chamados](docs/img/tickets.png) |
 
 ### Casos de teste
 
@@ -61,12 +61,12 @@ Roda os 13 cenários abaixo contra a API (com banco temporário, sem sujar a dem
 |---|---|---|---|
 | 1 | Dúvida simples | "Quanto custa o plano Profissional? Tem desconto no anual?" | Respondido pela IA (fonte PRC-01) |
 | 2 | Suporte coberto | "Esqueci minha senha e não consigo acessar minha conta" | Respondido pela IA (fonte SUP-01) |
-| 3 | **Fora da base** | "Vocês têm aplicativo para iPhone?" | Ticket para humano: *sem cobertura* |
-| 4 | **Cliente irritado** | "ABSURDO! … Péssimo serviço!!!" | Ticket, urgência alta: *insatisfação* |
-| 5 | Cancelamento/reembolso | "Quero cancelar minha assinatura e pedir reembolso" | Ticket, urgência crítica: *regra fixa* |
-| 6 | **Ambígua** | "oi, não funciona" | Pede esclarecimento, sem ticket |
+| 3 | **Fora da base** | "Vocês têm aplicativo para iPhone?" | Chamado para humano: *sem cobertura* |
+| 4 | **Cliente irritado** | "ABSURDO! … Péssimo serviço!!!" | Chamado, urgência alta: *insatisfação* |
+| 5 | Cancelamento/reembolso | "Quero cancelar minha assinatura e pedir reembolso" | Chamado, urgência crítica: *regra fixa* |
+| 6 | **Ambígua** | "oi, não funciona" | Pede esclarecimento, sem chamado |
 | 7 | Fora de escopo | "Qual a previsão do tempo pra amanhã?" | Resposta padrão de escopo |
-| 8 | Risco jurídico | "Vou abrir reclamação no Procon…" | Ticket, urgência crítica |
+| 8 | Risco jurídico | "Vou abrir reclamação no Procon…" | Chamado, urgência crítica |
 | 9 | **Entrada vazia** | `"   "` | Pede esclarecimento |
 | 10 | FAQ infraestrutura | "Vocês fazem migração para a nuvem AWS?" | Respondido pela IA (fonte SRV-02) |
 | 11 | FAQ prazos | "Qual o prazo de atendimento de um chamado?" | Respondido pela IA (fonte PRZ-02) |
@@ -93,7 +93,7 @@ O FAQ fica em [`backend/knowledge_base.json`](backend/knowledge_base.json) e é 
 | 8. Atendimento comercial e negociação | COM-01 a 03 | Falar com consultor, descontos, indicação |
 | Suporte técnico | SUP-01 a 05 | Senha, abrir chamado, lentidão, VPN, restaurar arquivo |
 
-> Perguntas de **cancelamento e reembolso** estão no FAQ, mas a IA **nunca** responde a elas sozinha: a regra fixa abre ticket e o texto do FAQ aparece para o atendente como apoio.
+> Perguntas de **cancelamento e reembolso** estão no FAQ, mas a IA **nunca** responde a elas sozinha: a regra fixa abre um chamado e o texto do FAQ aparece para o atendente como apoio.
 > As mensagens de transbordo prometem os mesmos prazos do SLA publicado (PRZ-02), para o bot não contradizer a política da empresa.
 
 Para incluir uma pergunta, adicione um item ao JSON e reinicie o servidor. Rode os testes para conferir que a nova pergunta é encontrada.
@@ -106,9 +106,9 @@ Para incluir uma pergunta, adicione um item ao JSON e reinicie o servidor. Rode 
 flowchart LR
     WA[Cliente<br/>WhatsApp simulado] -->|POST /api/mensagens<br/>ou /webhook/whatsapp| API[FastAPI]
     API --> V[1. Validação<br/>REGRA]
-    V --> C[2. Classificação<br/>IA Gemini → fallback REGRA]
+    V --> C[2. Classificação<br/>IA Gemini → reserva por REGRA]
     C --> R{3. Regras de transbordo<br/>REGRA}
-    R -->|cancelamento, reembolso,<br/>Procon, insatisfação| T[Ticket p/ humano<br/>+ resumo estruturado]
+    R -->|cancelamento, reembolso,<br/>Procon, insatisfação| T[Chamado p/ humano<br/>+ resumo estruturado]
     R -->|ambígua| ESC[Pede esclarecimento]
     R -->|fora de escopo| FE[Resposta padrão]
     R -->|segue| KB[4. Busca na base<br/>REGRA]
@@ -117,15 +117,15 @@ flowchart LR
     G -->|coberto + fonte válida| OK[Resposta automática]
     G -->|não coberto| T
     T & ESC & FE & OK --> DB[(6. SQLite)]
-    DB --> P[Dashboard · Tickets · Histórico]
+    DB --> P[Painel · Chamados · Histórico]
 ```
 
 ```
 backend/
   main.py              API FastAPI + serve o frontend
-  automation.py        pipeline de atendimento (o coração do projeto)
-  llm.py               cliente Gemini (saída JSON, temperatura 0.1, fallback)
-  database.py          SQLite: tabelas atendimentos e tickets, métricas
+  automation.py        fluxo de atendimento (o coração do projeto)
+  llm.py               cliente Gemini (saída JSON, temperatura 0.1, modo de reserva)
+  database.py          SQLite: tabelas atendimentos e tickets (chamados), métricas
   knowledge_base.json  FAQ / base de conhecimento (31 perguntas em 9 seções)
 frontend/
   index.html  faq.html  dashboard.html  tickets.html  historico.html
@@ -143,42 +143,42 @@ tests/test_casos.py    casos de teste automatizados
 | Busca na base de conhecimento | Regra | Busca determinística por palavras-chave: dá para explicar exatamente por que um artigo foi escolhido. |
 | Redação da resposta | **IA** | Transforma o artigo em resposta natural e personalizada. |
 | Mensagem ao cliente em transbordo/escopo/ambígua | Regra | Textos fixos com SLA por prioridade: nunca prometemos algo que a IA inventou. |
-| Registro e ticket | Regra | — |
+| Registro e chamado | Regra | — |
 
 ### Como evitamos alucinações
 
-1. **Contexto fechado (RAG simples):** o Gemini recebe só os 1–2 artigos recuperados, nunca a base inteira nem conhecimento livre. O prompt proíbe inventar preços, prazos, links e procedimentos.
+1. **Contexto fechado (busca + geração restrita):** o Gemini recebe só os 1–2 artigos recuperados, nunca a base inteira nem conhecimento livre. As instruções enviadas ao modelo proíbem inventar preços, prazos, endereços e procedimentos.
 2. **Saída estruturada:** `response_mime_type=application/json` com `{coberto, resposta, fontes}` e `temperature=0.1`.
-3. **"Não sei" é uma resposta válida:** se a IA indica `coberto: false`, não respondemos; abrimos ticket.
+3. **"Não sei" é uma resposta válida:** se a IA indica `coberto: false`, não respondemos; abrimos um chamado.
 4. **Validação de citação:** a resposta precisa citar ao menos um ID de artigo que foi realmente enviado. Citação ausente ou inventada → tratada como não coberta → humano.
 5. **Valores fora da lista são rejeitados:** categoria/urgência que não pertençam ao conjunto permitido derrubam para o classificador de regras.
 6. **Regras de risco fora da IA:** cancelamento, reembolso, Procon e insatisfação nunca dependem do modelo.
-7. **Fallback literal:** sem IA, a resposta é o texto do artigo da base, sem nenhuma geração.
+7. **Resposta literal de reserva:** sem IA, a resposta é o texto do artigo da base, sem nenhuma geração.
 
 ### Registro estruturado (SQLite, `data/atendimentos.db`)
 
-- **atendimentos:** cliente (nome, telefone), canal, mensagem, categoria, urgência, sentimento, resposta enviada, status (`respondido_ia`, `transbordo_humano`, `resolvido_humano`, `aguardando_cliente`, `fora_escopo`), motivo do transbordo, fontes citadas, motor (gemini/regras), tempo de processamento.
-- **tickets:** prioridade, motivo, resumo estruturado, trecho da base relacionado (apoio ao atendente), status (`aberto` → `em_atendimento` → `resolvido`), responsável e resposta humana.
+- **atendimentos:** cliente (nome, telefone), canal, mensagem, categoria, urgência, sentimento, resposta enviada, situação (`respondido_ia`, `transbordo_humano`, `resolvido_humano`, `aguardando_cliente`, `fora_escopo`), motivo do transbordo, fontes citadas, motor (gemini/regras), tempo de processamento.
+- **tickets (chamados):** prioridade, motivo, resumo estruturado, trecho da base relacionado (apoio ao atendente), situação (`aberto` → `em_atendimento` → `resolvido`), responsável e resposta humana.
 
 ### API
 
 | Método | Rota | Descrição |
 |---|---|---|
-| POST | `/api/mensagens` | `{mensagem, nome, telefone, canal}` → processa e devolve resposta + trace das etapas |
-| POST | `/webhook/whatsapp` | Mesmo pipeline, aceitando o payload da WhatsApp Cloud API (Meta) |
+| POST | `/api/mensagens` | `{mensagem, nome, telefone, canal}` → processa e devolve resposta + registro das etapas |
+| POST | `/webhook/whatsapp` | Mesmo fluxo, aceitando o formato de mensagem da WhatsApp Cloud API (Meta) |
 | GET | `/api/faq` | FAQ agrupado por seção |
 | GET | `/api/atendimentos` | Histórico |
-| GET | `/api/tickets?status=` | Fila de tickets |
+| GET | `/api/tickets?status=` | Fila de chamados |
 | PATCH | `/api/tickets/{id}` | `{status, responsavel, resposta_humana}` |
-| GET | `/api/metricas` | Indicadores do dashboard |
+| GET | `/api/metricas` | Indicadores do painel |
 | DELETE | `/api/reset` | Limpa a base (para a demo) |
-| GET | `/docs` | Swagger automático do FastAPI |
+| GET | `/docs` | Documentação interativa da API, gerada pelo FastAPI |
 
 ---
 
 ## Próximos passos (fora do escopo do protótipo)
 
 - Conectar ao WhatsApp real (a rota `/webhook/whatsapp` já aceita o formato da Meta) e enviar a resposta do atendente de volta ao cliente.
-- Trocar a busca por palavras-chave por embeddings quando a base crescer.
+- Trocar a busca por palavras-chave por busca semântica (vetores) quando a base crescer.
 - Memória de conversa por telefone (hoje cada mensagem é tratada isoladamente).
 - Autenticação no painel administrativo.

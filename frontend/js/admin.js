@@ -38,10 +38,10 @@ function montarSidebar() {
     `<a class="nav ${pagina === id ? "active" : ""}" href="${href}"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">${ICONES[id]}</svg>${txt}${extra}</a>`;
   $("#sidebar").innerHTML = `
     <a class="brand" href="index.html"><img class="brand-logo" src="img/logo.png" alt="Dino Tech" />Dino Tech</a>
-    ${link("dashboard", "dashboard.html", "Dashboard")}
-    ${link("tickets", "tickets.html", "Fila de tickets", '<span class="badge-count" id="badge" hidden></span>')}
+    ${link("dashboard", "dashboard.html", "Painel")}
+    ${link("tickets", "tickets.html", "Fila de chamados", '<span class="badge-count" id="badge" hidden></span>')}
     ${link("historico", "historico.html", "Histórico")}
-    ${link("site", "index.html", "Site / chat")}
+    ${link("site", "index.html", "Site e conversa")}
     <div class="foot" id="motorIA">…</div>`;
   api("/api/status").then((s) => ($("#motorIA").innerHTML = `Motor de IA:<br><b>${esc(s.motor_ia)}</b>`)).catch(() => {});
   atualizarBadge();
@@ -98,7 +98,7 @@ async function carregarTickets() {
   if (abertos && document.activeElement.tagName === "TEXTAREA") return;
   $("#lista").innerHTML = lista.length
     ? lista.map(cardTicket).join("")
-    : '<div class="card empty">🎉 Nenhum ticket nesta fila.</div>';
+    : '<div class="card empty">🎉 Nenhum chamado nesta fila.</div>';
 }
 function cardTicket(t) {
   const done = t.status === "resolvido";
@@ -130,7 +130,7 @@ async function mudarTicket(id, status) {
   await api(`/api/tickets/${id}`, { method: "PATCH", body: JSON.stringify({ status, responsavel, resposta_humana: resposta }) });
   card.querySelector("textarea") && (card.querySelector("textarea").value = "");
   document.activeElement?.blur();
-  toast(status === "resolvido" ? `Ticket #${id} resolvido` : `Ticket #${id} assumido`);
+  toast(status === "resolvido" ? `Chamado #${id} resolvido` : `Chamado #${id} assumido`);
   carregarTickets();
   atualizarBadge();
 }
@@ -169,7 +169,7 @@ function abrirDetalhe(id) {
     <dt>Categoria</dt><dd>${rot(a.categoria)}</dd>
     <dt>Urgência</dt><dd><span class="chip ${a.urgencia}">${rot(a.urgencia)}</span></dd>
     <dt>Sentimento</dt><dd>${rot(a.sentimento)}</dd>
-    <dt>Status</dt><dd><span class="chip st-${a.status}">${rot(a.status)}</span></dd>
+    <dt>Situação</dt><dd><span class="chip st-${a.status}">${rot(a.status)}</span></dd>
     ${a.motivo_transbordo ? `<dt>Motivo transbordo</dt><dd>${esc(a.motivo_transbordo)}</dd>` : ""}
     <dt>Resposta</dt><dd>${esc(a.resposta || "—")}</dd>
     <dt>Fontes (base)</dt><dd>${a.fontes.length ? a.fontes.join(", ") : "—"}</dd>
@@ -189,6 +189,6 @@ function exportarCSV() {
 montarSidebar();
 const PAGINAS = { dashboard: carregarDashboard, tickets: carregarTickets, historico: carregarHistorico };
 const carregar = PAGINAS[document.body.dataset.page];
-const ciclo = () => carregar().catch(() => toast("Servidor offline — rode: uvicorn backend.main:app"));
+const ciclo = () => carregar().catch(() => toast("Servidor fora do ar. Rode: uvicorn backend.main:app"));
 ciclo();
 setInterval(() => { if (document.body.dataset.page !== "historico") ciclo(); atualizarBadge(); }, 5000);

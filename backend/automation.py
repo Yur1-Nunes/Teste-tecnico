@@ -129,7 +129,7 @@ def buscar_base(texto: str, k: int = 2) -> list[dict]:
 # ------------------------------------------------------- 5. redação da resposta
 PROMPT_RESPOSTA = """Você é o assistente virtual da Dino Tech respondendo no WhatsApp.
 REGRAS OBRIGATÓRIAS:
-- Use SOMENTE as informações dos ARTIGOS fornecidos. Não invente preços, prazos, links ou procedimentos.
+- Use SOMENTE as informações dos ARTIGOS fornecidos. Não invente preços, prazos, endereços ou procedimentos.
 - Se os artigos não respondem à pergunta do cliente, retorne "coberto": false.
 - Tom cordial, objetivo, até 4 frases, português do Brasil, sem markdown.
 Responda APENAS com JSON: {"coberto": true|false, "resposta": "...", "fontes": ["<id do artigo usado>", ...]}"""
@@ -219,7 +219,7 @@ def processar_mensagem(texto: str, nome: str | None = None, telefone: str | None
         etapa("Regra de transbordo", f"Insatisfação alta: {', '.join(irrit) or 'sentimento muito negativo'}", "regra")
 
     if motivo is None and cls["categoria"] == "ambigua":
-        etapa("Resposta", "Mensagem ambígua → pedido de esclarecimento (sem ticket)", "regra")
+        etapa("Resposta", "Mensagem ambígua → pedido de esclarecimento (sem chamado)", "regra")
         resultado.update(status="aguardando_cliente", resposta=MSG_AMBIGUA)
     elif motivo is None and cls["categoria"] == "fora_escopo":
         etapa("Resposta", "Fora de escopo → resposta padrão (sem IA)", "regra")
@@ -265,7 +265,7 @@ def processar_mensagem(texto: str, nome: str | None = None, telefone: str | None
         prioridade, mot, resumo, sugestao = resultado.pop("_ticket")
         ticket_id = db.criar_ticket(atendimento_id, prioridade, mot, resumo, sugestao)
         resultado["resposta"] = MSG_TRANSBORDO[prioridade].format(t=ticket_id)
-        etapa("Ticket", f"Ticket #{ticket_id} aberto para humano (prioridade {prioridade})", "regra")
+        etapa("Chamado", f"Chamado #{ticket_id} aberto para atendimento humano (prioridade {prioridade})", "regra")
         # a mensagem enviada ao cliente é fixa; registramos para o histórico
         with db._conn() as c:
             c.execute("UPDATE atendimentos SET resposta=? WHERE id=?", (resultado["resposta"], atendimento_id))

@@ -58,7 +58,7 @@
       if (e.target.dataset.s) { ativa = e.target.dataset.s; render(); }
     });
     fetch("/api/faq").then((r) => r.json()).then((d) => { secoes = d; render(); })
-      .catch(() => (document.getElementById("lista").innerHTML = '<div class="empty">Servidor offline.</div>'));
+      .catch(() => (document.getElementById("lista").innerHTML = '<div class="empty">Servidor fora do ar.</div>'));
   </script>
 </body>
 </html>

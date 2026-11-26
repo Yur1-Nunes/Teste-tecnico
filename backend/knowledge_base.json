@@ -29,7 +29,7 @@
     "categoria": "duvida_comercial",
     "pergunta": "Quais serviços a Dino Tech oferece?",
     "palavras_chave": ["servicos", "o que voces fazem", "solucoes", "oferecem", "portfolio", "trabalham com"],
-    "conteudo": "Atuamos em três linhas: 1) Soluções de tecnologia: sistemas web sob medida, automação de processos, integrações e consultoria; 2) Infraestrutura de TI: redes, servidores, nuvem, backup e segurança; 3) Suporte técnico: help desk remoto e presencial, manutenção preventiva e gestão de computadores."
+    "conteudo": "Atuamos em três linhas: 1) Soluções de tecnologia: sistemas web sob medida, automação de processos, integrações e consultoria; 2) Infraestrutura de TI: redes, servidores, nuvem, cópias de segurança e proteção; 3) Suporte técnico: atendimento técnico remoto e presencial, manutenção preventiva e gestão de computadores."
   },
   {
     "id": "SRV-02",
@@ -37,7 +37,7 @@
     "categoria": "duvida_comercial",
     "pergunta": "O que inclui o serviço de infraestrutura de TI?",
     "palavras_chave": ["infraestrutura", "redes", "cabeamento", "wi-fi", "wifi", "servidor", "servidores", "nuvem", "cloud", "aws", "azure", "firewall", "microsoft 365", "google workspace", "migracao"],
-    "conteudo": "Projetamos e implantamos redes cabeadas e Wi-Fi, servidores físicos e virtuais, migração para nuvem (AWS e Azure), firewall e VPN, backup gerenciado com cópia diária e retenção de 30 dias, e administração de Microsoft 365 e Google Workspace."
+    "conteudo": "Projetamos e implantamos redes cabeadas e Wi-Fi, servidores físicos e virtuais, migração para nuvem (AWS e Azure), firewall e VPN, cópia de segurança gerenciada, feita diariamente e retenção de 30 dias, e administração de Microsoft 365 e Google Workspace."
   },
   {
     "id": "SRV-03",
@@ -53,7 +53,7 @@
     "categoria": "duvida_comercial",
     "pergunta": "O que inclui o suporte técnico gerenciado?",
     "palavras_chave": ["suporte gerenciado", "help desk", "helpdesk", "manutencao", "preventiva", "terceirizar", "terceirizacao", "ti terceirizada", "outsourcing", "antivirus", "inventario", "gerenciado", "suporte tecnico gerenciado"],
-    "conteudo": "O suporte gerenciado inclui help desk remoto ilimitado, visitas presenciais conforme o plano, manutenção preventiva, inventário de equipamentos, antivírus gerenciado, atualizações de sistema e relatório mensal de chamados."
+    "conteudo": "O suporte gerenciado inclui atendimento técnico remoto ilimitado, visitas presenciais conforme o plano, manutenção preventiva, inventário de equipamentos, antivírus gerenciado, atualizações de sistema e relatório mensal de chamados."
   },
   {
     "id": "PRC-01",
@@ -85,7 +85,7 @@
     "categoria": "duvida_comercial",
     "pergunta": "Como faço para contratar?",
     "palavras_chave": ["contratar", "contratacao", "como faco para", "assinar", "fechar negocio", "quero comecar", "como comeco"],
-    "conteudo": "São 4 etapas: 1) diagnóstico gratuito com um consultor; 2) envio da proposta; 3) assinatura digital do contrato; 4) onboarding, quando levantamos acessos e equipamentos. Para iniciar, fale com o time comercial pelo (11) 4000-1234 ou comercial@dinotech.com.br."
+    "conteudo": "São 4 etapas: 1) diagnóstico gratuito com um consultor; 2) envio da proposta; 3) assinatura digital do contrato; 4) implantação inicial, quando levantamos acessos e equipamentos. Para iniciar, fale com o time comercial pelo (11) 4000-1234 ou comercial@dinotech.com.br."
   },
   {
     "id": "CTR-02",
@@ -93,7 +93,7 @@
     "categoria": "duvida_comercial",
     "pergunta": "Posso mudar de plano ou adicionar usuários?",
     "palavras_chave": ["mudar de plano", "trocar de plano", "trocar o plano", "upgrade", "downgrade", "adicionar usuarios", "mais usuarios", "novos usuarios", "reduzir usuarios"],
-    "conteudo": "Sim. O upgrade de plano e a inclusão de usuários podem ser feitos a qualquer momento, com cobrança proporcional no mês. O downgrade e a redução de usuários passam a valer no ciclo de faturamento seguinte."
+    "conteudo": "Sim. A mudança para um plano superior e a inclusão de usuários podem ser feitos a qualquer momento, com cobrança proporcional no mês. A mudança para um plano inferior e a redução de usuários passam a valer no ciclo de faturamento seguinte."
   },
   {
     "id": "CTR-03",
@@ -181,7 +181,7 @@
     "categoria": "politica",
     "pergunta": "O que acontece com meus acessos e documentação ao fim do contrato?",
     "palavras_chave": ["fim do contrato", "final do contrato", "termino", "transicao", "entrega das senhas", "documentacao"],
-    "conteudo": "Ao fim do contrato entregamos, em até 10 dias, todas as senhas administrativas, a documentação da infraestrutura e os backups vigentes, e apoiamos a transição para a nova equipe de TI."
+    "conteudo": "Ao fim do contrato entregamos, em até 10 dias, todas as senhas administrativas, a documentação da infraestrutura e as cópias de segurança vigentes, e apoiamos a transição para a nova equipe de TI."
   },
   {
     "id": "COM-01",
@@ -189,7 +189,7 @@
     "categoria": "duvida_comercial",
     "pergunta": "Como falo com um consultor comercial?",
     "palavras_chave": ["falar com", "consultor", "vendedor", "comercial", "horario", "telefone", "contato", "reuniao", "apresentacao"],
-    "conteudo": "O time comercial atende de segunda a sexta, das 8h às 18h, pelo (11) 4000-1234 ou comercial@dinotech.com.br. Um consultor retorna em até 1 dia útil e pode agendar uma reunião online ou presencial."
+    "conteudo": "O time comercial atende de segunda a sexta, das 8h às 18h, pelo (11) 4000-1234 ou comercial@dinotech.com.br. Um consultor retorna em até 1 dia útil e pode agendar uma reunião por vídeo ou presencial."
   },
   {
     "id": "COM-02",
@@ -213,7 +213,7 @@
     "categoria": "suporte_tecnico",
     "pergunta": "Esqueci minha senha. Como recupero o acesso?",
     "palavras_chave": ["senha", "acesso", "acessar", "login", "logar", "entrar", "conta", "bloqueada", "bloqueado", "esqueci"],
-    "conteudo": "No Portal do Cliente, clique em 'Esqueci minha senha' e informe o e-mail cadastrado; o link chega em até 10 minutos e expira em 1 hora (verifique o spam). Após 5 tentativas erradas o acesso fica bloqueado por 30 minutos. Para senhas de rede ou e-mail corporativo, abra um chamado que nosso técnico redefine."
+    "conteudo": "No Portal do Cliente, clique em 'Esqueci minha senha' e informe o e-mail cadastrado; a mensagem de redefinição chega em até 10 minutos e expira em 1 hora (verifique também a caixa de lixo eletrônico). Após 5 tentativas erradas o acesso fica bloqueado por 30 minutos. Para senhas de rede ou e-mail corporativo, abra um chamado que nosso técnico redefine."
   },
   {
     "id": "SUP-02",
@@ -221,7 +221,7 @@
     "categoria": "suporte_tecnico",
     "pergunta": "Como abro um chamado de suporte?",
     "palavras_chave": ["chamado", "abrir chamado", "abrir um chamado", "ticket", "solicitar suporte", "pedir suporte"],
-    "conteudo": "Abra chamados pelo Portal do Cliente, por este WhatsApp, por suporte@dinotech.com.br ou pelo (11) 4000-1234. Informe seu nome, a empresa, o que aconteceu e, se possível, prints da tela. Você recebe o número do protocolo na hora."
+    "conteudo": "Abra chamados pelo Portal do Cliente, por este WhatsApp, por suporte@dinotech.com.br ou pelo (11) 4000-1234. Informe seu nome, a empresa, o que aconteceu e, se possível, capturas de tela. Você recebe o número do protocolo na hora."
   },
   {
     "id": "SUP-03",
@@ -229,7 +229,7 @@
     "categoria": "suporte_tecnico",
     "pergunta": "A internet ou o sistema está lento ou fora do ar. O que faço?",
     "palavras_chave": ["lento", "lentidao", "fora do ar", "caiu", "sem internet", "internet", "travando", "instabilidade", "nao abre", "erro"],
-    "conteudo": "Primeiro reinicie o computador e verifique cabos e Wi-Fi. Se vários usuários estiverem afetados, trate como prioridade crítica e ligue para (11) 4000-1234. O status dos serviços que monitoramos fica em status.dinotech.com.br."
+    "conteudo": "Primeiro reinicie o computador e verifique cabos e Wi-Fi. Se vários usuários estiverem afetados, trate como prioridade crítica e ligue para (11) 4000-1234. A situação dos serviços que monitoramos fica em status.dinotech.com.br."
   },
   {
     "id": "SUP-04",
@@ -245,6 +245,6 @@
     "categoria": "suporte_tecnico",
     "pergunta": "Apaguei um arquivo. Vocês conseguem recuperar?",
     "palavras_chave": ["recuperar arquivo", "restaurar", "restauracao", "arquivo apagado", "apaguei", "perdi", "backup"],
-    "conteudo": "Se a pasta estiver no backup gerenciado, sim: restauramos versões dos últimos 30 dias. Abra um chamado informando o nome do arquivo, a pasta e a data aproximada; a restauração é feita em até 4 horas úteis."
+    "conteudo": "Se a pasta estiver na cópia de segurança gerenciada, sim: restauramos versões dos últimos 30 dias. Abra um chamado informando o nome do arquivo, a pasta e a data aproximada; a restauração é feita em até 4 horas úteis."
   }
 ]

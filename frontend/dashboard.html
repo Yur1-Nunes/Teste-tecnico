@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Dashboard · Dino Tech</title>
+  <title>Painel · Dino Tech</title>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet" />
   <link rel="icon" href="img/favicon.png" />
   <link rel="stylesheet" href="css/style.css" />
@@ -14,7 +14,7 @@
     <main class="content">
       <div class="page-head">
         <div>
-          <h1>Dashboard de atendimento</h1>
+          <h1>Painel de atendimento</h1>
           <p>Indicadores da automação em tempo real (atualiza a cada 5 s).</p>
         </div>
       </div>
@@ -22,15 +22,15 @@
       <section class="kpis">
         <div class="card kpi"><small>Atendimentos</small><div class="v" id="kTotal">–</div><div class="sub">total recebido</div></div>
         <div class="card kpi"><small>Taxa de automação</small><div class="v" id="kAuto">–</div><div class="sub" id="kAutoSub">&nbsp;</div></div>
-        <div class="card kpi"><small>Transbordos p/ humano</small><div class="v" id="kTrans">–</div><div class="sub">tickets gerados</div></div>
-        <div class="card kpi"><small>Tickets pendentes</small><div class="v" id="kAbertos">–</div><div class="sub">aguardando equipe</div></div>
+        <div class="card kpi"><small>Transbordos p/ humano</small><div class="v" id="kTrans">–</div><div class="sub">chamados abertos</div></div>
+        <div class="card kpi"><small>Chamados pendentes</small><div class="v" id="kAbertos">–</div><div class="sub">aguardando equipe</div></div>
         <div class="card kpi"><small>Tempo médio</small><div class="v" id="kTempo">–</div><div class="sub">processamento por mensagem</div></div>
       </section>
 
       <section class="grid2">
         <div class="card"><h3>Atendimentos por categoria</h3><div class="bars" id="gCategoria"></div></div>
         <div class="card"><h3>Atendimentos por urgência</h3><div class="bars" id="gUrgencia"></div></div>
-        <div class="card"><h3>Status do atendimento</h3><div class="bars" id="gStatus"></div></div>
+        <div class="card"><h3>Situação do atendimento</h3><div class="bars" id="gStatus"></div></div>
         <div class="card"><h3>Motivos de transbordo</h3><div class="bars" id="gMotivo"></div></div>
       </section>
 
@@ -38,7 +38,7 @@
         <h3>Últimos atendimentos</h3>
         <div class="table-wrap">
           <table>
-            <thead><tr><th>Quando</th><th>Cliente</th><th>Mensagem</th><th>Urgência</th><th>Status</th></tr></thead>
+            <thead><tr><th>Quando</th><th>Cliente</th><th>Mensagem</th><th>Urgência</th><th>Situação</th></tr></thead>
             <tbody id="recentes"></tbody>
           </table>
         </div>
