@@ -1,0 +1,65 @@
+[
+  {
+    "id": "KB-001",
+    "categoria": "suporte_tecnico",
+    "titulo": "Recuperação de senha / acesso à conta",
+    "palavras_chave": ["senha", "acesso", "acessar", "login", "entrar", "conta", "bloqueada", "esqueci", "recuperar", "logar"],
+    "conteudo": "Para recuperar o acesso, clique em 'Esqueci minha senha' na tela de login e informe o e-mail cadastrado. O link de redefinição chega em até 10 minutos e expira em 1 hora. Verifique também a caixa de spam. Após 5 tentativas erradas a conta fica bloqueada por 30 minutos e é liberada automaticamente."
+  },
+  {
+    "id": "KB-002",
+    "categoria": "suporte_tecnico",
+    "titulo": "Sistema lento ou fora do ar",
+    "palavras_chave": ["lento", "lentidão", "fora do ar", "caiu", "erro", "travando", "carregando", "instabilidade", "não abre", "nao abre"],
+    "conteudo": "Em caso de lentidão, limpe o cache do navegador e tente em uma aba anônima. Navegadores suportados: Chrome, Edge e Firefox nas duas últimas versões. O status dos serviços em tempo real está em status.techsupport.com.br. Manutenções programadas ocorrem aos domingos, das 2h às 4h."
+  },
+  {
+    "id": "KB-003",
+    "categoria": "suporte_tecnico",
+    "titulo": "Integração e API",
+    "palavras_chave": ["api", "integração", "integracao", "token", "webhook", "endpoint", "documentação", "documentacao"],
+    "conteudo": "A documentação da API está em docs.techsupport.com.br. Tokens de API são gerados em Configurações > Integrações e valem por 90 dias. O limite padrão é de 100 requisições por minuto no plano Profissional e 500 no plano Empresarial."
+  },
+  {
+    "id": "KB-004",
+    "categoria": "duvida_comercial",
+    "titulo": "Planos e preços",
+    "palavras_chave": ["plano", "planos", "preço", "preco", "valor", "quanto custa", "mensalidade", "orçamento", "orcamento", "contratar", "assinatura", "custa"],
+    "conteudo": "Planos mensais: Básico R$ 49/mês (até 3 usuários), Profissional R$ 149/mês (até 15 usuários, inclui API) e Empresarial sob consulta (usuários ilimitados, SLA dedicado). No pagamento anual há 15% de desconto. Para orçamento Empresarial, um consultor comercial entra em contato em até 1 dia útil."
+  },
+  {
+    "id": "KB-005",
+    "categoria": "duvida_comercial",
+    "titulo": "Período de teste",
+    "palavras_chave": ["teste", "grátis", "gratis", "trial", "experimentar", "demonstração", "demonstracao", "demo"],
+    "conteudo": "Oferecemos 14 dias de teste gratuito do plano Profissional, sem necessidade de cartão de crédito. Ao final do período, a conta passa para o plano Básico caso nenhum plano seja contratado."
+  },
+  {
+    "id": "KB-006",
+    "categoria": "duvida_comercial",
+    "titulo": "Formas de pagamento e nota fiscal",
+    "palavras_chave": ["pagamento", "pagar", "boleto", "pix", "cartão", "cartao", "nota fiscal", "fatura", "vencimento", "nf"],
+    "conteudo": "Aceitamos cartão de crédito, boleto e Pix. A fatura vence todo dia 10 e a nota fiscal é enviada por e-mail em até 2 dias úteis após a confirmação do pagamento. Segundas vias ficam disponíveis em Configurações > Financeiro."
+  },
+  {
+    "id": "KB-007",
+    "categoria": "duvida_comercial",
+    "titulo": "Horário de atendimento",
+    "palavras_chave": ["horário", "horario", "atendimento", "funcionamento", "aberto", "telefone", "contato", "falar"],
+    "conteudo": "O atendimento humano funciona de segunda a sexta, das 8h às 18h (horário de Brasília). O assistente virtual responde 24 horas por dia. Telefone: (11) 4000-1234. E-mail: suporte@techsupport.com.br."
+  },
+  {
+    "id": "KB-008",
+    "categoria": "politica",
+    "titulo": "Política de cancelamento e reembolso",
+    "palavras_chave": ["cancelar", "cancelamento", "reembolso", "estorno", "devolução", "devolucao", "dinheiro de volta"],
+    "conteudo": "Cancelamentos e reembolsos são tratados exclusivamente pela equipe humana. Reembolso integral é possível em até 7 dias após a contratação (direito de arrependimento). Depois disso, o cancelamento vale a partir do ciclo seguinte, sem multa."
+  },
+  {
+    "id": "KB-009",
+    "categoria": "politica",
+    "titulo": "Privacidade e LGPD",
+    "palavras_chave": ["lgpd", "dados", "privacidade", "excluir meus dados", "segurança", "seguranca", "backup"],
+    "conteudo": "Os dados são armazenados em servidores no Brasil, com backup diário e criptografia em repouso. Solicitações de exportação ou exclusão de dados (LGPD) devem ser enviadas para dpo@techsupport.com.br e são atendidas em até 15 dias."
+  }
+]

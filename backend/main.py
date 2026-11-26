@@ -1,0 +1,92 @@
+"""API FastAPI + servidor do frontend.
+Rodar:  uvicorn backend.main:app --reload   →  http://localhost:8000
+"""
+from pathlib import Path
+
+from dotenv import load_dotenv
+
+load_dotenv()
+
+from fastapi import FastAPI, HTTPException  # noqa: E402
+from fastapi.responses import RedirectResponse  # noqa: E402
+from fastapi.staticfiles import StaticFiles  # noqa: E402
+from pydantic import BaseModel  # noqa: E402
+
+from . import automation, database as db, llm  # noqa: E402
+
+app = FastAPI(title="TechSupport · Atendimento com IA", version="1.0")
+db.init_db()
+
+
+class MensagemIn(BaseModel):
+    mensagem: str = ""
+    nome: str | None = None
+    telefone: str | None = None
+    canal: str = "whatsapp"
+
+
+class TicketUpdate(BaseModel):
+    status: str
+    responsavel: str | None = None
+    resposta_humana: str | None = None
+
+
+@app.get("/api/status")
+def status():
+    return {"ok": True, "motor_ia": f"Gemini ({llm.MODEL})" if llm.disponivel() else "Regras (sem GEMINI_API_KEY)"}
+
+
+@app.post("/api/mensagens")
+def receber_mensagem(m: MensagemIn):
+    return automation.processar_mensagem(m.mensagem, m.nome, m.telefone, m.canal)
+
+
+@app.post("/webhook/whatsapp")
+def webhook_whatsapp(payload: dict):
+    """Aceita o formato do webhook da WhatsApp Cloud API (Meta) e reaproveita o mesmo pipeline."""
+    try:
+        value = payload["entry"][0]["changes"][0]["value"]
+        msg = value["messages"][0]
+        nome = value.get("contacts", [{}])[0].get("profile", {}).get("name")
+        texto = msg.get("text", {}).get("body", "")
+    except (KeyError, IndexError):
+        raise HTTPException(400, "Payload fora do formato WhatsApp Cloud API")
+    return automation.processar_mensagem(texto, nome, msg.get("from"), "whatsapp")
+
+
+@app.get("/api/atendimentos")
+def atendimentos():
+    return db.listar_atendimentos()
+
+
+@app.get("/api/tickets")
+def tickets(status: str | None = None):
+    return db.listar_tickets(status)
+
+
+@app.patch("/api/tickets/{ticket_id}")
+def atualizar_ticket(ticket_id: int, u: TicketUpdate):
+    if u.status not in ("aberto", "em_atendimento", "resolvido"):
+        raise HTTPException(400, "status inválido")
+    if not db.atualizar_ticket(ticket_id, u.status, u.responsavel, u.resposta_humana):
+        raise HTTPException(404, "ticket não encontrado")
+    return {"ok": True}
+
+
+@app.get("/api/metricas")
+def metricas():
+    return db.metricas()
+
+
+@app.delete("/api/reset")
+def reset():
+    db.limpar_tudo()
+    return {"ok": True}
+
+
+@app.get("/")
+def home():
+    return RedirectResponse("/index.html")
+
+
+app.mount("/", StaticFiles(directory=Path(__file__).resolve().parent.parent / "frontend"), name="frontend")

@@ -1,0 +1,110 @@
+// Chat do site: simula mensagens de clientes chegando pelo WhatsApp.
+const $ = (s) => document.querySelector(s);
+const body = $("#chatBody");
+
+// Casos de teste do desafio — um clique envia a mensagem.
+const CASOS = [
+  ["💰 Dúvida simples", "Quanto custa o plano Profissional? Tem desconto no pagamento anual?"],
+  ["🔑 Suporte", "Esqueci minha senha e não consigo acessar minha conta"],
+  ["❓ Fora da base", "Vocês têm aplicativo para iPhone?"],
+  ["😡 Cliente irritado", "ABSURDO! Pela terceira vez o sistema caiu e ninguém resolve. Péssimo serviço!!!"],
+  ["↩️ Cancelamento", "Quero cancelar minha assinatura e pedir reembolso do mês."],
+  ["🤔 Ambígua", "oi, não funciona"],
+  ["🌦️ Fora de escopo", "Qual a previsão do tempo pra amanhã?"],
+  ["⚖️ Procon", "Vou abrir reclamação no Procon se não resolverem a cobrança em duplicidade."],
+  ["∅ Vazia", "   "],
+];
+
+const hora = () => new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+const ROTULO_STATUS = {
+  respondido_ia: "✅ Respondido pela IA",
+  transbordo_humano: "🙋 Encaminhado a humano",
+  aguardando_cliente: "💬 Pedido de esclarecimento",
+  fora_escopo: "🚫 Fora de escopo",
+};
+
+function bolha(html, tipo) {
+  const div = document.createElement("div");
+  div.className = `msg ${tipo}`;
+  div.innerHTML = `${html}<time>${hora()}</time>`;
+  body.appendChild(div);
+  body.scrollTop = body.scrollHeight;
+  return div;
+}
+
+function respostaBot(r) {
+  const etapas = r.etapas
+    .map((e) => `<div><span class="k ${e.tipo}">${e.tipo === "ia" ? "IA" : "REGRA"}</span><span><b>${esc(e.etapa)}:</b> ${esc(e.detalhe)}</span></div>`)
+    .join("");
+  bolha(
+    `${esc(r.resposta)}
+<div class="trace">
+  <div class="tags">
+    <span class="chip st-${r.status}">${ROTULO_STATUS[r.status] || r.status}</span>
+    <span class="chip">${esc(r.categoria)}</span>
+    <span class="chip ${r.urgencia}">urgência ${esc(r.urgencia)}</span>
+    <span class="chip">${r.tempo_ms} ms · ${esc(r.motor)}</span>
+  </div>
+  ${etapas}
+</div>`,
+    "in"
+  );
+}
+
+async function enviar(texto) {
+  bolha(esc(texto.trim() || "(mensagem vazia)"), "out");
+  const typing = document.createElement("div");
+  typing.className = "typing";
+  typing.innerHTML = "<i></i><i></i><i></i>";
+  body.appendChild(typing);
+  body.scrollTop = body.scrollHeight;
+  try {
+    const res = await fetch("/api/mensagens", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ mensagem: texto, nome: $("#nome").value, telefone: $("#telefone").value, canal: "whatsapp" }),
+    });
+    if (!res.ok) throw new Error(res.status);
+    respostaBot(await res.json());
+  } catch (e) {
+    bolha("⚠️ Não foi possível conectar ao servidor. Ele está rodando? (uvicorn backend.main:app)", "sys");
+  } finally {
+    typing.remove();
+  }
+}
+
+$("#form").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const t = $("#texto").value;
+  $("#texto").value = "";
+  enviar(t);
+});
+
+CASOS.forEach(([rotulo, texto]) => {
+  const b = document.createElement("button");
+  b.textContent = rotulo;
+  b.title = texto;
+  b.onclick = () => enviar(texto);
+  $("#quick").appendChild(b);
+});
+
+const toggle = () => {
+  document.body.classList.toggle("chat-open");
+  if (document.body.classList.contains("chat-open")) $("#texto").focus();
+};
+$("#fab").onclick = toggle;
+$("#btnClose").onclick = toggle;
+$("#btnTrace").onclick = () => document.body.classList.toggle("show-trace");
+
+fetch("/api/status")
+  .then((r) => r.json())
+  .then((s) => ($("#motor").textContent = `online · ${s.motor_ia}`))
+  .catch(() => ($("#motor").textContent = "offline"));
+
+// Atalhos para a apresentação: index.html#chat abre o chat; #chat-trace já mostra os bastidores.
+if (location.hash.startsWith("#chat")) toggle();
+if (location.hash === "#chat-trace") document.body.classList.add("show-trace");
+// roda do mouse rola a fileira de casos de teste na horizontal
+$("#quick").addEventListener("wheel", (e) => { if (e.deltaY) { e.preventDefault(); e.currentTarget.scrollLeft += e.deltaY; } }, { passive: false });

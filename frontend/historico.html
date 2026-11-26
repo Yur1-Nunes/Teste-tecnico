@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Histórico · TechSupport</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body data-page="historico">
+  <div class="admin">
+    <aside class="sidebar" id="sidebar"></aside>
+    <main class="content">
+      <div class="page-head">
+        <div>
+          <h1>Histórico de atendimentos</h1>
+          <p id="contagem">Registro estruturado de todas as mensagens (SQLite).</p>
+        </div>
+        <div style="display:flex;gap:8px">
+          <button class="btn" onclick="carregarHistorico()">↻ Atualizar</button>
+          <button class="btn primary" onclick="exportarCSV()">⬇ Exportar CSV</button>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <input id="busca" placeholder="Buscar por cliente, mensagem ou resposta…" oninput="renderHistorico()" />
+        <select id="fCategoria" onchange="renderHistorico()">
+          <option value="">Todas as categorias</option>
+          <option value="duvida_comercial">Dúvida comercial</option>
+          <option value="suporte_tecnico">Suporte técnico</option>
+          <option value="reclamacao">Reclamação</option>
+          <option value="cancelamento_reembolso">Cancelamento/reembolso</option>
+          <option value="fora_escopo">Fora de escopo</option>
+          <option value="ambigua">Ambígua/incompleta</option>
+        </select>
+        <select id="fStatus" onchange="renderHistorico()">
+          <option value="">Todos os status</option>
+          <option value="respondido_ia">Respondido pela IA</option>
+          <option value="transbordo_humano">Aguardando humano</option>
+          <option value="resolvido_humano">Resolvido por humano</option>
+          <option value="aguardando_cliente">Aguardando cliente</option>
+          <option value="fora_escopo">Fora de escopo</option>
+        </select>
+      </div>
+
+      <section class="card table-wrap" style="padding:0">
+        <table>
+          <thead><tr><th>#</th><th>Quando</th><th>Cliente</th><th>Mensagem</th><th>Categoria</th><th>Urgência</th><th>Status</th></tr></thead>
+          <tbody id="tabela"></tbody>
+        </table>
+      </section>
+    </main>
+  </div>
+
+  <div class="modal" id="modal" onclick="if (event.target === this) this.classList.remove('open')">
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+        <h3 style="margin:0">Detalhe do atendimento</h3>
+        <button class="btn" onclick="document.getElementById('modal').classList.remove('open')">Fechar</button>
+      </div>
+      <dl id="detalhe"></dl>
+    </div>
+  </div>
+  <script src="js/admin.js"></script>
+</body>
+</html>

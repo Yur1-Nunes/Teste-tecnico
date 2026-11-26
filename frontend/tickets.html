@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Fila de tickets · TechSupport</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body data-page="tickets">
+  <div class="admin">
+    <aside class="sidebar" id="sidebar"></aside>
+    <main class="content">
+      <div class="page-head">
+        <div>
+          <h1>Fila de tickets</h1>
+          <p>Casos que a IA <b>não</b> respondeu sozinha (human-in-the-loop), ordenados por prioridade.</p>
+        </div>
+        <div class="seg" id="filtros">
+          <button data-f="pendentes" class="on">Pendentes</button>
+          <button data-f="aberto">Abertos</button>
+          <button data-f="em_atendimento">Em atendimento</button>
+          <button data-f="resolvido">Resolvidos</button>
+          <button data-f="todos">Todos</button>
+        </div>
+      </div>
+      <section class="tickets" id="lista"></section>
+    </main>
+  </div>
+  <script src="js/admin.js"></script>
+  <script>
+    document.querySelectorAll("#filtros button").forEach((b) =>
+      b.addEventListener("click", () => {
+        document.querySelectorAll("#filtros button").forEach((x) => x.classList.remove("on"));
+        b.classList.add("on");
+        filtroTicket = b.dataset.f;
+        carregarTickets();
+      })
+    );
+  </script>
+</body>
+</html>
