@@ -54,6 +54,16 @@ def webhook_whatsapp(payload: dict):
     return automation.processar_mensagem(texto, nome, msg.get("from"), "whatsapp")
 
 
+@app.get("/api/faq")
+def faq():
+    """FAQ público agrupado por seção: a mesma base que a IA consulta."""
+    secoes: dict[str, list] = {}
+    for art in automation.KB:
+        secoes.setdefault(art["secao"], []).append(
+            {"id": art["id"], "pergunta": art["pergunta"], "resposta": art["conteudo"]})
+    return [{"secao": nome, "itens": itens} for nome, itens in secoes.items()]
+
+
 @app.get("/api/atendimentos")
 def atendimentos():
     return db.listar_atendimentos()

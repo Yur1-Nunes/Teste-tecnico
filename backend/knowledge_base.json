@@ -1,65 +1,250 @@
 [
   {
-    "id": "KB-001",
-    "categoria": "suporte_tecnico",
-    "titulo": "Recuperação de senha / acesso à conta",
-    "palavras_chave": ["senha", "acesso", "acessar", "login", "entrar", "conta", "bloqueada", "esqueci", "recuperar", "logar"],
-    "conteudo": "Para recuperar o acesso, clique em 'Esqueci minha senha' na tela de login e informe o e-mail cadastrado. O link de redefinição chega em até 10 minutos e expira em 1 hora. Verifique também a caixa de spam. Após 5 tentativas erradas a conta fica bloqueada por 30 minutos e é liberada automaticamente."
-  },
-  {
-    "id": "KB-002",
-    "categoria": "suporte_tecnico",
-    "titulo": "Sistema lento ou fora do ar",
-    "palavras_chave": ["lento", "lentidão", "fora do ar", "caiu", "erro", "travando", "carregando", "instabilidade", "não abre", "nao abre"],
-    "conteudo": "Em caso de lentidão, limpe o cache do navegador e tente em uma aba anônima. Navegadores suportados: Chrome, Edge e Firefox nas duas últimas versões. O status dos serviços em tempo real está em status.dinotech.com.br. Manutenções programadas ocorrem aos domingos, das 2h às 4h."
-  },
-  {
-    "id": "KB-003",
-    "categoria": "suporte_tecnico",
-    "titulo": "Integração e API",
-    "palavras_chave": ["api", "integração", "integracao", "token", "webhook", "endpoint", "documentação", "documentacao"],
-    "conteudo": "A documentação da API está em docs.dinotech.com.br. Tokens de API são gerados em Configurações > Integrações e valem por 90 dias. O limite padrão é de 100 requisições por minuto no plano Profissional e 500 no plano Empresarial."
-  },
-  {
-    "id": "KB-004",
+    "id": "INS-01",
+    "secao": "Informações institucionais",
     "categoria": "duvida_comercial",
-    "titulo": "Planos e preços",
-    "palavras_chave": ["plano", "planos", "preço", "preco", "valor", "quanto custa", "mensalidade", "orçamento", "orcamento", "contratar", "assinatura", "custa"],
-    "conteudo": "Planos mensais: Básico R$ 49/mês (até 3 usuários), Profissional R$ 149/mês (até 15 usuários, inclui API) e Empresarial sob consulta (usuários ilimitados, SLA dedicado). No pagamento anual há 15% de desconto. Para orçamento Empresarial, um consultor comercial entra em contato em até 1 dia útil."
+    "pergunta": "Quem é a Dino Tech?",
+    "palavras_chave": ["quem sao", "quem e a", "sobre a empresa", "historia", "fundada", "experiencia", "clientes atendidos", "certificacoes"],
+    "conteudo": "A Dino Tech foi fundada em 2015 em São Paulo e atua em três frentes: soluções de tecnologia, infraestrutura de TI e suporte técnico para pequenas e médias empresas. Atendemos mais de 300 clientes ativos com uma equipe de 60 profissionais certificados Microsoft, AWS e Cisco."
   },
   {
-    "id": "KB-005",
+    "id": "INS-02",
+    "secao": "Informações institucionais",
     "categoria": "duvida_comercial",
-    "titulo": "Período de teste",
-    "palavras_chave": ["teste", "grátis", "gratis", "trial", "experimentar", "demonstração", "demonstracao", "demo"],
-    "conteudo": "Oferecemos 14 dias de teste gratuito do plano Profissional, sem necessidade de cartão de crédito. Ao final do período, a conta passa para o plano Básico caso nenhum plano seja contratado."
+    "pergunta": "Onde vocês ficam e quais regiões atendem?",
+    "palavras_chave": ["onde fica", "onde voces ficam", "endereco", "localizacao", "cidade", "regiao", "regioes", "presencial", "atendem em", "atende em"],
+    "conteudo": "Nossa sede fica em São Paulo (SP). O atendimento remoto cobre todo o Brasil. Atendimento presencial está incluso na Grande São Paulo e em Campinas; outras regiões são atendidas sob consulta, com custo de deslocamento informado na proposta."
   },
   {
-    "id": "KB-006",
+    "id": "INS-03",
+    "secao": "Informações institucionais",
     "categoria": "duvida_comercial",
-    "titulo": "Formas de pagamento e nota fiscal",
-    "palavras_chave": ["pagamento", "pagar", "boleto", "pix", "cartão", "cartao", "nota fiscal", "fatura", "vencimento", "nf"],
-    "conteudo": "Aceitamos cartão de crédito, boleto e Pix. A fatura vence todo dia 10 e a nota fiscal é enviada por e-mail em até 2 dias úteis após a confirmação do pagamento. Segundas vias ficam disponíveis em Configurações > Financeiro."
+    "pergunta": "Como vocês tratam segurança da informação e LGPD?",
+    "palavras_chave": ["lgpd", "privacidade", "seguranca da informacao", "confidencialidade", "nda", "protecao de dados", "meus dados"],
+    "conteudo": "Todos os contratos têm cláusula de confidencialidade (NDA) e nossos processos seguem a LGPD. Acessos aos ambientes dos clientes usam autenticação em dois fatores e ficam registrados. Solicitações sobre dados pessoais devem ser enviadas para dpo@dinotech.com.br e são respondidas em até 15 dias."
   },
   {
-    "id": "KB-007",
+    "id": "SRV-01",
+    "secao": "Produtos e serviços",
     "categoria": "duvida_comercial",
-    "titulo": "Horário de atendimento",
-    "palavras_chave": ["horário", "horario", "atendimento", "funcionamento", "aberto", "telefone", "contato", "falar"],
-    "conteudo": "O atendimento humano funciona de segunda a sexta, das 8h às 18h (horário de Brasília). O assistente virtual responde 24 horas por dia. Telefone: (11) 4000-1234. E-mail: suporte@dinotech.com.br."
+    "pergunta": "Quais serviços a Dino Tech oferece?",
+    "palavras_chave": ["servicos", "o que voces fazem", "solucoes", "oferecem", "portfolio", "trabalham com"],
+    "conteudo": "Atuamos em três linhas: 1) Soluções de tecnologia: sistemas web sob medida, automação de processos, integrações e consultoria; 2) Infraestrutura de TI: redes, servidores, nuvem, backup e segurança; 3) Suporte técnico: help desk remoto e presencial, manutenção preventiva e gestão de computadores."
   },
   {
-    "id": "KB-008",
+    "id": "SRV-02",
+    "secao": "Produtos e serviços",
+    "categoria": "duvida_comercial",
+    "pergunta": "O que inclui o serviço de infraestrutura de TI?",
+    "palavras_chave": ["infraestrutura", "redes", "cabeamento", "wi-fi", "wifi", "servidor", "servidores", "nuvem", "cloud", "aws", "azure", "firewall", "microsoft 365", "google workspace", "migracao"],
+    "conteudo": "Projetamos e implantamos redes cabeadas e Wi-Fi, servidores físicos e virtuais, migração para nuvem (AWS e Azure), firewall e VPN, backup gerenciado com cópia diária e retenção de 30 dias, e administração de Microsoft 365 e Google Workspace."
+  },
+  {
+    "id": "SRV-03",
+    "secao": "Produtos e serviços",
+    "categoria": "duvida_comercial",
+    "pergunta": "Que tipo de solução de tecnologia vocês desenvolvem?",
+    "palavras_chave": ["sistema sob medida", "desenvolvimento", "automacao", "automatizar", "integracao", "integrar", "erp", "crm", "power bi", "consultoria", "transformacao digital", "desenvolv", "solucao de tecnologia", "solucoes de tecnologia", "sob medida"],
+    "conteudo": "Desenvolvemos sistemas web sob medida, automação de processos, integrações entre sistemas (ERP, CRM e outros) via API, painéis de indicadores em Power BI e consultoria em transformação digital. Cada projeto começa com um levantamento de requisitos gratuito."
+  },
+  {
+    "id": "SRV-04",
+    "secao": "Produtos e serviços",
+    "categoria": "duvida_comercial",
+    "pergunta": "O que inclui o suporte técnico gerenciado?",
+    "palavras_chave": ["suporte gerenciado", "help desk", "helpdesk", "manutencao", "preventiva", "terceirizar", "terceirizacao", "ti terceirizada", "outsourcing", "antivirus", "inventario", "gerenciado", "suporte tecnico gerenciado"],
+    "conteudo": "O suporte gerenciado inclui help desk remoto ilimitado, visitas presenciais conforme o plano, manutenção preventiva, inventário de equipamentos, antivírus gerenciado, atualizações de sistema e relatório mensal de chamados."
+  },
+  {
+    "id": "PRC-01",
+    "secao": "Preços e orçamentos",
+    "categoria": "duvida_comercial",
+    "pergunta": "Quanto custam os planos de suporte?",
+    "palavras_chave": ["quanto custa", "custa", "preco", "precos", "valor", "valores", "plano", "planos", "mensalidade", "tabela", "essencial", "profissional", "enterprise", "anual"],
+    "conteudo": "Planos de suporte gerenciado, por usuário/mês: Essencial R$ 89 (suporte remoto em horário comercial), Profissional R$ 149 (remoto + 4 visitas presenciais/mês + monitoramento de servidores) e Enterprise sob consulta (cobertura 24x7 e técnico dedicado). Mínimo de 5 usuários. No pagamento anual há 10% de desconto."
+  },
+  {
+    "id": "PRC-02",
+    "secao": "Preços e orçamentos",
+    "categoria": "duvida_comercial",
+    "pergunta": "Como funciona o orçamento de projetos?",
+    "palavras_chave": ["orcamento", "orcamentos", "proposta", "cotacao", "projeto", "levantamento", "visita tecnica"],
+    "conteudo": "Projetos de infraestrutura e de desenvolvimento são orçados sob medida. Fazemos uma reunião ou visita técnica de levantamento gratuita e enviamos a proposta em até 3 dias úteis. A proposta tem validade de 30 dias."
+  },
+  {
+    "id": "PRC-03",
+    "secao": "Preços e orçamentos",
+    "categoria": "duvida_comercial",
+    "pergunta": "Vocês fazem atendimento avulso, sem contrato?",
+    "palavras_chave": ["avulso", "avulsa", "hora tecnica", "sem contrato", "pontual", "emergencia", "uma vez so"],
+    "conteudo": "Sim. A hora técnica avulsa custa R$ 180 remota e R$ 250 presencial (mínimo de 2 horas presenciais, mais deslocamento fora da Grande São Paulo). Atendimentos emergenciais fora do horário comercial têm acréscimo de 50%."
+  },
+  {
+    "id": "CTR-01",
+    "secao": "Contratação e planos",
+    "categoria": "duvida_comercial",
+    "pergunta": "Como faço para contratar?",
+    "palavras_chave": ["contratar", "contratacao", "como faco para", "assinar", "fechar negocio", "quero comecar", "como comeco"],
+    "conteudo": "São 4 etapas: 1) diagnóstico gratuito com um consultor; 2) envio da proposta; 3) assinatura digital do contrato; 4) onboarding, quando levantamos acessos e equipamentos. Para iniciar, fale com o time comercial pelo (11) 4000-1234 ou comercial@dinotech.com.br."
+  },
+  {
+    "id": "CTR-02",
+    "secao": "Contratação e planos",
+    "categoria": "duvida_comercial",
+    "pergunta": "Posso mudar de plano ou adicionar usuários?",
+    "palavras_chave": ["mudar de plano", "trocar de plano", "trocar o plano", "upgrade", "downgrade", "adicionar usuarios", "mais usuarios", "novos usuarios", "reduzir usuarios"],
+    "conteudo": "Sim. O upgrade de plano e a inclusão de usuários podem ser feitos a qualquer momento, com cobrança proporcional no mês. O downgrade e a redução de usuários passam a valer no ciclo de faturamento seguinte."
+  },
+  {
+    "id": "CTR-03",
+    "secao": "Contratação e planos",
+    "categoria": "duvida_comercial",
+    "pergunta": "Existe período de teste ou avaliação gratuita?",
+    "palavras_chave": ["teste gratis", "periodo de teste", "gratis", "gratuito", "gratuita", "trial", "experimentar", "diagnostico", "avaliacao"],
+    "conteudo": "Não trabalhamos com período de teste, mas oferecemos um diagnóstico gratuito da sua infraestrutura (até 2 horas, remoto ou presencial na Grande São Paulo), com relatório de riscos e recomendações, sem compromisso."
+  },
+  {
+    "id": "PAG-01",
+    "secao": "Pagamentos e faturamento",
+    "categoria": "duvida_comercial",
+    "pergunta": "Quais são as formas de pagamento?",
+    "palavras_chave": ["pagamento", "pagar", "formas de pagamento", "boleto", "pix", "cartao", "transferencia", "parcelar", "parcelamento", "parcelado"],
+    "conteudo": "Aceitamos boleto, Pix, transferência bancária e cartão de crédito. Projetos podem ser parcelados em até 3 vezes sem juros no cartão ou divididos por etapas de entrega."
+  },
+  {
+    "id": "PAG-02",
+    "secao": "Pagamentos e faturamento",
+    "categoria": "duvida_comercial",
+    "pergunta": "Como funciona o faturamento e a nota fiscal?",
+    "palavras_chave": ["fatura", "faturamento", "nota fiscal", "nfs-e", "vencimento", "segunda via", "cobranca", "quando vence"],
+    "conteudo": "A fatura mensal é emitida no dia 1 e vence no dia 10. A nota fiscal de serviço (NFS-e) é enviada por e-mail junto com a fatura. Segundas vias ficam no Portal do Cliente, em Financeiro."
+  },
+  {
+    "id": "PAG-03",
+    "secao": "Pagamentos e faturamento",
+    "categoria": "duvida_comercial",
+    "pergunta": "O que acontece se eu atrasar o pagamento?",
+    "palavras_chave": ["atraso", "atrasar", "atrasado", "atrasada", "juros", "multa por atraso", "inadimplencia", "fatura vencida", "boleto vencido", "atrasar o pagamento", "pagamento atrasado"],
+    "conteudo": "Pagamentos em atraso têm multa de 2% e juros de 1% ao mês. Após 15 dias de atraso, os atendimentos não críticos ficam suspensos até a regularização. Para negociar um atraso, fale com o financeiro: financeiro@dinotech.com.br."
+  },
+  {
+    "id": "PRZ-01",
+    "secao": "Prazos e implantação",
+    "categoria": "duvida_comercial",
+    "pergunta": "Em quanto tempo o suporte começa após a contratação?",
+    "palavras_chave": ["quando comeca", "prazo para comecar", "inicio", "onboarding", "implantacao", "implantar", "comeca", "apos a contratacao", "quanto tempo para comecar"],
+    "conteudo": "O suporte começa em até 5 dias úteis após a assinatura do contrato. Na primeira semana fazemos o inventário de equipamentos e o levantamento de acessos; a operação completa fica estabilizada em até 15 dias."
+  },
+  {
+    "id": "PRZ-02",
+    "secao": "Prazos e implantação",
+    "categoria": "duvida_comercial",
+    "pergunta": "Qual é o prazo de atendimento dos chamados (SLA)?",
+    "palavras_chave": ["sla", "tempo de resposta", "tempo de atendimento", "prazo de atendimento", "demora para atender", "quanto demora"],
+    "conteudo": "Prazos para início do atendimento: prioridade crítica (operação parada) em até 1 hora; alta em até 4 horas; média em até 8 horas úteis; baixa em até 2 dias úteis. No plano Enterprise o SLA crítico vale 24x7."
+  },
+  {
+    "id": "PRZ-03",
+    "secao": "Prazos e implantação",
+    "categoria": "duvida_comercial",
+    "pergunta": "Quanto tempo leva um projeto?",
+    "palavras_chave": ["quanto tempo leva", "prazo do projeto", "prazo de entrega", "cronograma", "duracao", "entrega do projeto", "leva um projeto", "duracao do projeto"],
+    "conteudo": "Prazos típicos: projetos de rede e servidores de 2 a 6 semanas; migração para nuvem de 4 a 8 semanas; sistemas sob medida conforme o cronograma definido na proposta, com entregas parciais a cada 2 semanas."
+  },
+  {
+    "id": "CAN-01",
+    "secao": "Cancelamentos e contratos",
     "categoria": "politica",
-    "titulo": "Política de cancelamento e reembolso",
-    "palavras_chave": ["cancelar", "cancelamento", "reembolso", "estorno", "devolução", "devolucao", "dinheiro de volta"],
-    "conteudo": "Cancelamentos e reembolsos são tratados exclusivamente pela equipe humana. Reembolso integral é possível em até 7 dias após a contratação (direito de arrependimento). Depois disso, o cancelamento vale a partir do ciclo seguinte, sem multa."
+    "pergunta": "Qual é a vigência e a fidelidade do contrato?",
+    "palavras_chave": ["contrato", "fidelidade", "vigencia", "renovacao", "reajuste", "ipca", "clausula"],
+    "conteudo": "Os contratos de suporte têm vigência de 12 meses, com renovação automática e reajuste anual pelo IPCA. Projetos têm contrato próprio, que termina com a entrega e o aceite final."
   },
   {
-    "id": "KB-009",
+    "id": "CAN-02",
+    "secao": "Cancelamentos e contratos",
     "categoria": "politica",
-    "titulo": "Privacidade e LGPD",
-    "palavras_chave": ["lgpd", "dados", "privacidade", "excluir meus dados", "segurança", "seguranca", "backup"],
-    "conteudo": "Os dados são armazenados em servidores no Brasil, com backup diário e criptografia em repouso. Solicitações de exportação ou exclusão de dados (LGPD) devem ser enviadas para dpo@dinotech.com.br e são atendidas em até 15 dias."
+    "pergunta": "Como funciona o cancelamento?",
+    "palavras_chave": ["cancelar", "cancelamento", "rescindir", "rescisao", "encerrar contrato", "aviso previo"],
+    "conteudo": "O cancelamento exige aviso prévio de 30 dias por escrito. Antes de completar 12 meses há multa de 20% sobre as mensalidades restantes; depois disso não há multa. Cancelamentos são sempre conduzidos pela equipe comercial, que entra em contato para formalizar."
+  },
+  {
+    "id": "CAN-03",
+    "secao": "Cancelamentos e contratos",
+    "categoria": "politica",
+    "pergunta": "Vocês fazem reembolso?",
+    "palavras_chave": ["reembolso", "estorno", "devolucao", "dinheiro de volta"],
+    "conteudo": "Em projetos, valores pagos por etapas ainda não iniciadas são reembolsados. Mensalidades de serviços já prestados não são reembolsáveis. Todo pedido de reembolso é analisado pela equipe responsável em até 5 dias úteis."
+  },
+  {
+    "id": "CAN-04",
+    "secao": "Cancelamentos e contratos",
+    "categoria": "politica",
+    "pergunta": "O que acontece com meus acessos e documentação ao fim do contrato?",
+    "palavras_chave": ["fim do contrato", "final do contrato", "termino", "transicao", "entrega das senhas", "documentacao"],
+    "conteudo": "Ao fim do contrato entregamos, em até 10 dias, todas as senhas administrativas, a documentação da infraestrutura e os backups vigentes, e apoiamos a transição para a nova equipe de TI."
+  },
+  {
+    "id": "COM-01",
+    "secao": "Atendimento comercial e negociação",
+    "categoria": "duvida_comercial",
+    "pergunta": "Como falo com um consultor comercial?",
+    "palavras_chave": ["falar com", "consultor", "vendedor", "comercial", "horario", "telefone", "contato", "reuniao", "apresentacao"],
+    "conteudo": "O time comercial atende de segunda a sexta, das 8h às 18h, pelo (11) 4000-1234 ou comercial@dinotech.com.br. Um consultor retorna em até 1 dia útil e pode agendar uma reunião online ou presencial."
+  },
+  {
+    "id": "COM-02",
+    "secao": "Atendimento comercial e negociação",
+    "categoria": "duvida_comercial",
+    "pergunta": "Vocês dão desconto?",
+    "palavras_chave": ["desconto", "descontos", "negociar", "negociacao", "condicao especial", "condicoes especiais", "mais barato", "promocao", "cupom"],
+    "conteudo": "Sim: 10% no pagamento anual e desconto progressivo acima de 30 usuários. Startups e ONGs de programas parceiros têm 15%. Outras condições especiais são avaliadas pelo consultor comercial na proposta."
+  },
+  {
+    "id": "COM-03",
+    "secao": "Atendimento comercial e negociação",
+    "categoria": "duvida_comercial",
+    "pergunta": "Vocês têm programa de indicação ou parceria?",
+    "palavras_chave": ["indicacao", "indicar", "parceria", "parceiro", "parceiros", "revenda", "revender"],
+    "conteudo": "Sim. Cada indicação que se tornar cliente gera uma mensalidade de desconto para quem indicou. Empresas interessadas em revenda ou parceria técnica podem escrever para parcerias@dinotech.com.br."
+  },
+  {
+    "id": "SUP-01",
+    "secao": "Suporte técnico",
+    "categoria": "suporte_tecnico",
+    "pergunta": "Esqueci minha senha. Como recupero o acesso?",
+    "palavras_chave": ["senha", "acesso", "acessar", "login", "logar", "entrar", "conta", "bloqueada", "bloqueado", "esqueci"],
+    "conteudo": "No Portal do Cliente, clique em 'Esqueci minha senha' e informe o e-mail cadastrado; o link chega em até 10 minutos e expira em 1 hora (verifique o spam). Após 5 tentativas erradas o acesso fica bloqueado por 30 minutos. Para senhas de rede ou e-mail corporativo, abra um chamado que nosso técnico redefine."
+  },
+  {
+    "id": "SUP-02",
+    "secao": "Suporte técnico",
+    "categoria": "suporte_tecnico",
+    "pergunta": "Como abro um chamado de suporte?",
+    "palavras_chave": ["chamado", "abrir chamado", "abrir um chamado", "ticket", "solicitar suporte", "pedir suporte"],
+    "conteudo": "Abra chamados pelo Portal do Cliente, por este WhatsApp, por suporte@dinotech.com.br ou pelo (11) 4000-1234. Informe seu nome, a empresa, o que aconteceu e, se possível, prints da tela. Você recebe o número do protocolo na hora."
+  },
+  {
+    "id": "SUP-03",
+    "secao": "Suporte técnico",
+    "categoria": "suporte_tecnico",
+    "pergunta": "A internet ou o sistema está lento ou fora do ar. O que faço?",
+    "palavras_chave": ["lento", "lentidao", "fora do ar", "caiu", "sem internet", "internet", "travando", "instabilidade", "nao abre", "erro"],
+    "conteudo": "Primeiro reinicie o computador e verifique cabos e Wi-Fi. Se vários usuários estiverem afetados, trate como prioridade crítica e ligue para (11) 4000-1234. O status dos serviços que monitoramos fica em status.dinotech.com.br."
+  },
+  {
+    "id": "SUP-04",
+    "secao": "Suporte técnico",
+    "categoria": "suporte_tecnico",
+    "pergunta": "Como acesso a rede da empresa de casa (VPN)?",
+    "palavras_chave": ["vpn", "acesso remoto", "home office", "trabalho remoto", "de casa", "autenticacao"],
+    "conteudo": "O acesso remoto é feito pela VPN da empresa, com autenticação em dois fatores obrigatória. Abra um chamado pedindo acesso VPN: o técnico instala o cliente no seu computador e envia as credenciais em até 4 horas úteis."
+  },
+  {
+    "id": "SUP-05",
+    "secao": "Suporte técnico",
+    "categoria": "suporte_tecnico",
+    "pergunta": "Apaguei um arquivo. Vocês conseguem recuperar?",
+    "palavras_chave": ["recuperar arquivo", "restaurar", "restauracao", "arquivo apagado", "apaguei", "perdi", "backup"],
+    "conteudo": "Se a pasta estiver no backup gerenciado, sim: restauramos versões dos últimos 30 dias. Abra um chamado informando o nome do arquivo, a pasta e a data aproximada; a restauração é feita em até 4 horas úteis."
   }
 ]

@@ -31,7 +31,9 @@ def normalizar(txt: str) -> str:
 
 
 def _tem(txt_norm: str, termos: list[str]) -> list[str]:
-    return [t for t in termos if re.search(r"\b" + re.escape(normalizar(t)), txt_norm)]
+    # Termos curtos (até 5 letras) exigem a palavra inteira: "conta" não pode casar com "contato".
+    return [t for t in termos
+            if re.search(r"\b" + re.escape(normalizar(t)) + (r"\b" if len(t) <= 5 else ""), txt_norm)]
 
 
 # ------------------------------------------------------------- regras fixas
@@ -57,7 +59,8 @@ def sinais_de_irritacao(texto: str) -> list[str]:
 
 
 # ------------------------------------------------------- 2. classificação
-PROMPT_CLASSIFICACAO = """Você é um classificador de mensagens de clientes da Dino Tech (software de gestão SaaS).
+PROMPT_CLASSIFICACAO = """Você é um classificador de mensagens de clientes da Dino Tech, empresa de soluções de tecnologia,
+infraestrutura de TI e suporte técnico para empresas.
 Classifique a mensagem e responda APENAS com JSON:
 {
   "categoria": um de %s,
@@ -67,8 +70,8 @@ Classifique a mensagem e responda APENAS com JSON:
   "dados_faltantes": "o que falta para atender, ou vazio"
 }
 Definições:
-- duvida_comercial: preços, planos, contratação, pagamento, teste grátis, horário.
-- suporte_tecnico: acesso, senha, erro, lentidão, integração/API.
+- duvida_comercial: a empresa, serviços, preços, orçamentos, planos, contratação, pagamento, prazos, contratos, negociação.
+- suporte_tecnico: senha, acesso, abrir chamado, internet/rede lenta, sistema fora do ar, VPN, recuperar arquivo.
 - reclamacao: cliente insatisfeito relatando problema/serviço ruim.
 - cancelamento_reembolso: quer cancelar, reembolso, estorno.
 - fora_escopo: nada a ver com a empresa ou seus produtos.
@@ -129,11 +132,11 @@ REGRAS OBRIGATÓRIAS:
 - Use SOMENTE as informações dos ARTIGOS fornecidos. Não invente preços, prazos, links ou procedimentos.
 - Se os artigos não respondem à pergunta do cliente, retorne "coberto": false.
 - Tom cordial, objetivo, até 4 frases, português do Brasil, sem markdown.
-Responda APENAS com JSON: {"coberto": true|false, "resposta": "...", "fontes": ["KB-xxx", ...]}"""
+Responda APENAS com JSON: {"coberto": true|false, "resposta": "...", "fontes": ["<id do artigo usado>", ...]}"""
 
 
 def redigir_resposta(texto: str, nome: str | None, artigos: list[dict]) -> tuple[dict, str]:
-    contexto = "\n\n".join(f"[{a['id']}] {a['titulo']}\n{a['conteudo']}" for a in artigos)
+    contexto = "\n\n".join(f"[{a['id']}] {a['pergunta']}\n{a['conteudo']}" for a in artigos)
     r = llm.gerar_json(
         f"ARTIGOS:\n{contexto}\n\nCliente: {nome or 'cliente'}\nMensagem: \"\"\"{texto}\"\"\"",
         PROMPT_RESPOSTA,
@@ -155,14 +158,15 @@ def redigir_resposta(texto: str, nome: str | None, artigos: list[dict]) -> tuple
 # ------------------------------------------------------- respostas fixas
 MSG_TRANSBORDO = {
     "critica": "Entendi a importância do seu caso. Encaminhei agora para um especialista da nossa equipe (protocolo #{t}). Você terá retorno prioritário em até 1 hora útil.",
-    "alta": "Sinto muito pelo transtorno. Seu caso foi encaminhado para um atendente humano (protocolo #{t}) e você terá retorno em até 2 horas úteis.",
-    "media": "Para te dar uma resposta precisa, encaminhei sua mensagem para nossa equipe (protocolo #{t}). Retornamos em até 4 horas úteis.",
-    "baixa": "Para te dar uma resposta precisa, encaminhei sua mensagem para nossa equipe (protocolo #{t}). Retornamos em até 1 dia útil.",
-}
-MSG_AMBIGUA = ("Olá! Quero te ajudar, mas preciso de um pouco mais de detalhe. 😊 Você precisa de ajuda com: "
-               "1) acesso/problema técnico, 2) planos e preços, ou 3) pagamento/financeiro? Pode descrever o que aconteceu.")
-MSG_FORA_ESCOPO = ("Posso ajudar apenas com assuntos da Dino Tech: suporte técnico, planos, pagamentos e "
-                   "dúvidas sobre nossos serviços. Tem algo nesse sentido em que eu possa ajudar?")
+    "alta": "Sinto muito pelo transtorno. Seu caso foi encaminhado para um atendente humano (protocolo #{t}) e você terá retorno em até 4 horas.",
+    "media": "Para te dar uma resposta precisa, encaminhei sua mensagem para nossa equipe (protocolo #{t}). Retornamos em até 8 horas úteis.",
+    "baixa": "Para te dar uma resposta precisa, encaminhei sua mensagem para nossa equipe (protocolo #{t}). Retornamos em até 2 dias úteis.",
+}  # prazos alinhados ao SLA publicado no FAQ (PRZ-02)
+MSG_AMBIGUA = ("Olá! Quero te ajudar, mas preciso de um pouco mais de detalhe. 😊 Você precisa de: "
+               "1) suporte técnico ou abrir um chamado, 2) conhecer nossos serviços, planos e orçamentos, ou "
+               "3) ajuda com pagamentos e contratos? Pode descrever o que aconteceu.")
+MSG_FORA_ESCOPO = ("Posso ajudar apenas com assuntos da Dino Tech: soluções de tecnologia, infraestrutura de TI, "
+                   "suporte técnico, planos, contratos e pagamentos. Tem algo nesse sentido em que eu possa ajudar?")
 
 MOTIVOS = {
     "cancelamento_reembolso": "Cancelamento/reembolso (regra fixa)",

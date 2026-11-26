@@ -6,6 +6,8 @@ const body = $("#chatBody");
 const CASOS = [
   ["💰 Dúvida simples", "Quanto custa o plano Profissional? Tem desconto no pagamento anual?"],
   ["🔑 Suporte", "Esqueci minha senha e não consigo acessar minha conta"],
+  ["☁️ Nuvem", "Vocês fazem migração para a nuvem AWS?"],
+  ["⏱️ SLA", "Qual o prazo de atendimento de um chamado?"],
   ["❓ Fora da base", "Vocês têm aplicativo para iPhone?"],
   ["😡 Cliente irritado", "ABSURDO! Pela terceira vez o sistema caiu e ninguém resolve. Péssimo serviço!!!"],
   ["↩️ Cancelamento", "Quero cancelar minha assinatura e pedir reembolso do mês."],

@@ -225,3 +225,23 @@ td .clip { max-width: 360px; overflow: hidden; text-overflow: ellipsis; display:
   .hint { display: none; }
   .wa-fab { right: 16px; bottom: 20px; }
 }
+
+/* ------------------------------------------------ FAQ */
+.faq { max-width: 860px; margin: 0 auto; padding: 40px 20px 60px; }
+.faq h1 { font-size: 36px; letter-spacing: -1px; margin: 0 0 8px; }
+.faq .lead { color: var(--muted); margin: 0 0 22px; font-size: 16px; line-height: 1.5; }
+.faq-search { width: 100%; border: 1px solid var(--border); border-radius: 12px; padding: 13px 16px; font: inherit; font-size: 15px; background: #fff; box-shadow: var(--shadow); }
+.faq-search:focus { outline: 2px solid var(--bar); outline-offset: 1px; }
+.faq-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin: 16px 0 8px; }
+.faq-tabs button { border: 1px solid var(--border); background: #fff; border-radius: 999px; padding: 6px 12px; font-size: 13px; color: var(--muted); }
+.faq-tabs button.on { background: var(--navy); border-color: var(--navy); color: #fff; font-weight: 600; }
+.faq-sec h2 { font-size: 17px; margin: 26px 0 10px; color: var(--navy-2); }
+.faq-item { background: #fff; border: 1px solid var(--border); border-radius: 12px; margin-bottom: 8px; }
+.faq-item summary { cursor: pointer; padding: 14px 44px 14px 16px; font-weight: 600; list-style: none; position: relative; }
+.faq-item summary::-webkit-details-marker { display: none; }
+.faq-item summary::after { content: "+"; position: absolute; right: 18px; top: 10px; font-size: 22px; color: var(--bar); font-weight: 400; }
+.faq-item[open] summary::after { content: "–"; }
+.faq-item p { margin: 0; padding: 0 16px 16px; color: #3b4660; line-height: 1.6; }
+.faq-cta { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-top: 30px; flex-wrap: wrap; }
+.faq-cta small { color: var(--muted); }
+.faq-cta .btn { text-decoration: none; }

@@ -2,7 +2,7 @@
 
 <p align="center"><img src="frontend/img/logo.png" width="120" alt="Dino Tech" /></p>
 
-Protótipo que recebe mensagens de clientes vindas do **WhatsApp (simulado)**, classifica intenção e urgência, responde dúvidas usando **apenas** uma base de conhecimento interna e encaminha para um humano (com resumo estruturado) tudo que for sensível, não coberto ou de cliente insatisfeito. Todo atendimento fica registrado em **SQLite** e aparece num painel administrativo.
+A **Dino Tech** presta **soluções de tecnologia, infraestrutura de TI e suporte técnico** para empresas. Este protótipo recebe mensagens de clientes vindas do **WhatsApp (simulado)**, classifica intenção e urgência, responde dúvidas usando **apenas** uma base de conhecimento interna e encaminha para um humano (com resumo estruturado) tudo que for sensível, não coberto ou de cliente insatisfeito. Todo atendimento fica registrado em **SQLite** e aparece num painel administrativo.
 
 | Camada | Tecnologia |
 |---|---|
@@ -43,6 +43,7 @@ Abra **http://localhost:8000**.
 | 2. Dashboard | `/dashboard.html` | Total, taxa de automação, transbordos, tickets pendentes, tempo médio e gráficos por categoria, urgência, status e motivo. |
 | 3. Fila de tickets | `/tickets.html` | Casos que a IA **não** respondeu, ordenados por prioridade, com resumo estruturado. O atendente assume, responde e resolve. |
 | 4. Histórico | `/historico.html` | Todos os atendimentos com busca, filtros, detalhe e exportação CSV. |
+| FAQ público | `/faq.html` | As perguntas frequentes por categoria, com busca. É a mesma base que a IA consulta. |
 
 | Dashboard | Fila de tickets |
 |---|---|
@@ -54,12 +55,12 @@ Abra **http://localhost:8000**.
 python -m tests.test_casos      # ou: pytest
 ```
 
-Roda os 9 cenários abaixo contra a API (com banco temporário, sem sujar a demo) e confere o resultado esperado.
+Roda os 13 cenários abaixo contra a API (com banco temporário, sem sujar a demo) e confere o resultado esperado.
 
 | # | Cenário | Mensagem | Resultado esperado |
 |---|---|---|---|
-| 1 | Dúvida simples | "Quanto custa o plano Profissional? Tem desconto no anual?" | Respondido pela IA (fonte KB-004) |
-| 2 | Suporte coberto | "Esqueci minha senha e não consigo acessar minha conta" | Respondido pela IA (fonte KB-001) |
+| 1 | Dúvida simples | "Quanto custa o plano Profissional? Tem desconto no anual?" | Respondido pela IA (fonte PRC-01) |
+| 2 | Suporte coberto | "Esqueci minha senha e não consigo acessar minha conta" | Respondido pela IA (fonte SUP-01) |
 | 3 | **Fora da base** | "Vocês têm aplicativo para iPhone?" | Ticket para humano: *sem cobertura* |
 | 4 | **Cliente irritado** | "ABSURDO! … Péssimo serviço!!!" | Ticket, urgência alta: *insatisfação* |
 | 5 | Cancelamento/reembolso | "Quero cancelar minha assinatura e pedir reembolso" | Ticket, urgência crítica: *regra fixa* |
@@ -67,8 +68,35 @@ Roda os 9 cenários abaixo contra a API (com banco temporário, sem sujar a demo
 | 7 | Fora de escopo | "Qual a previsão do tempo pra amanhã?" | Resposta padrão de escopo |
 | 8 | Risco jurídico | "Vou abrir reclamação no Procon…" | Ticket, urgência crítica |
 | 9 | **Entrada vazia** | `"   "` | Pede esclarecimento |
+| 10 | FAQ infraestrutura | "Vocês fazem migração para a nuvem AWS?" | Respondido pela IA (fonte SRV-02) |
+| 11 | FAQ prazos | "Qual o prazo de atendimento de um chamado?" | Respondido pela IA (fonte PRZ-02) |
+| 12 | FAQ contratos | "Qual a fidelidade do contrato?" | Respondido pela IA (fonte CAN-01) |
+| 13 | FAQ preços | "Vocês fazem atendimento avulso, sem contrato?" | Respondido pela IA (fonte PRC-03) |
 
 Os mesmos casos estão como botões dentro do chat, para a demonstração ao vivo.
+
+---
+
+## FAQ (base de conhecimento)
+
+O FAQ fica em [`backend/knowledge_base.json`](backend/knowledge_base.json) e é **a única fonte** que a IA usa para responder. Cada pergunta tem um ID (citado nas respostas), a seção, as palavras-chave usadas na busca e a resposta oficial.
+
+| Seção | Perguntas | Exemplos |
+|---|---|---|
+| 1. Informações institucionais | INS-01 a 03 | Quem é a Dino Tech, regiões atendidas, LGPD |
+| 2. Produtos e serviços | SRV-01 a 04 | Soluções de tecnologia, infraestrutura de TI, suporte gerenciado |
+| 3. Preços e orçamentos | PRC-01 a 03 | Planos por usuário, orçamento de projetos, hora técnica avulsa |
+| 4. Contratação e planos | CTR-01 a 03 | Como contratar, mudar de plano, diagnóstico gratuito |
+| 5. Pagamentos e faturamento | PAG-01 a 03 | Formas de pagamento, NFS-e, atraso |
+| 6. Prazos e implantação | PRZ-01 a 03 | Início do suporte, SLA de chamados, duração de projetos |
+| 7. Cancelamentos e contratos | CAN-01 a 04 | Vigência, cancelamento, reembolso, fim de contrato |
+| 8. Atendimento comercial e negociação | COM-01 a 03 | Falar com consultor, descontos, indicação |
+| Suporte técnico | SUP-01 a 05 | Senha, abrir chamado, lentidão, VPN, restaurar arquivo |
+
+> Perguntas de **cancelamento e reembolso** estão no FAQ, mas a IA **nunca** responde a elas sozinha: a regra fixa abre ticket e o texto do FAQ aparece para o atendente como apoio.
+> As mensagens de transbordo prometem os mesmos prazos do SLA publicado (PRZ-02), para o bot não contradizer a política da empresa.
+
+Para incluir uma pergunta, adicione um item ao JSON e reinicie o servidor. Rode os testes para conferir que a nova pergunta é encontrada.
 
 ---
 
@@ -98,9 +126,9 @@ backend/
   automation.py        pipeline de atendimento (o coração do projeto)
   llm.py               cliente Gemini (saída JSON, temperatura 0.1, fallback)
   database.py          SQLite: tabelas atendimentos e tickets, métricas
-  knowledge_base.json  base de conhecimento fictícia (9 artigos)
+  knowledge_base.json  FAQ / base de conhecimento (31 perguntas em 9 seções)
 frontend/
-  index.html  dashboard.html  tickets.html  historico.html
+  index.html  faq.html  dashboard.html  tickets.html  historico.html
   css/style.css  js/chat.js  js/admin.js
 tests/test_casos.py    casos de teste automatizados
 ```
@@ -138,6 +166,7 @@ tests/test_casos.py    casos de teste automatizados
 |---|---|---|
 | POST | `/api/mensagens` | `{mensagem, nome, telefone, canal}` → processa e devolve resposta + trace das etapas |
 | POST | `/webhook/whatsapp` | Mesmo pipeline, aceitando o payload da WhatsApp Cloud API (Meta) |
+| GET | `/api/faq` | FAQ agrupado por seção |
 | GET | `/api/atendimentos` | Histórico |
 | GET | `/api/tickets?status=` | Fila de tickets |
 | PATCH | `/api/tickets/{id}` | `{status, responsavel, resposta_humana}` |

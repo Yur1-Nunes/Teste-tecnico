@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Perguntas frequentes · Dino Tech</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet" />
+  <link rel="icon" href="img/favicon.png" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="index.html"><img class="brand-logo" src="img/logo.png" alt="Dino Tech" />Dino Tech</a>
+    <nav>
+      <a href="index.html">Início</a>
+      <a href="faq.html">Perguntas frequentes</a>
+      <a href="dashboard.html">Área administrativa →</a>
+    </nav>
+  </header>
+
+  <main class="faq">
+    <h1>Perguntas frequentes</h1>
+    <p class="lead">Tudo sobre nossas soluções de tecnologia, infraestrutura de TI e suporte técnico. É a mesma base que o nosso assistente virtual consulta para responder no WhatsApp.</p>
+    <input id="busca" class="faq-search" placeholder="Buscar: preço, contrato, prazo, VPN…" autocomplete="off" />
+    <nav class="faq-tabs" id="tabs"></nav>
+    <div id="lista"></div>
+    <div class="faq-cta card">
+      <div><b>Não encontrou o que procurava?</b><br /><small>Nosso assistente responde na hora e, se precisar, chama um especialista.</small></div>
+      <a class="btn success" href="index.html#chat">Falar pelo WhatsApp</a>
+    </div>
+  </main>
+
+  <script>
+    const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+    const norm = (s) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+    let secoes = [], ativa = "Todas";
+
+    function render() {
+      const q = norm(document.getElementById("busca").value.trim());
+      document.getElementById("tabs").innerHTML = ["Todas", ...secoes.map((s) => s.secao)]
+        .map((n) => `<button class="${n === ativa ? "on" : ""}" data-s="${esc(n)}">${esc(n)}</button>`).join("");
+      const html = secoes
+        .filter((s) => ativa === "Todas" || s.secao === ativa)
+        .map((s) => {
+          const itens = s.itens.filter((i) => !q || norm(i.pergunta + " " + i.resposta).includes(q));
+          if (!itens.length) return "";
+          return `<section class="faq-sec"><h2>${esc(s.secao)}</h2>${itens.map((i) => `
+            <details class="faq-item"${q ? " open" : ""}>
+              <summary>${esc(i.pergunta)}</summary>
+              <p>${esc(i.resposta)}</p>
+            </details>`).join("")}</section>`;
+        }).join("");
+      document.getElementById("lista").innerHTML = html || '<div class="empty">Nenhuma pergunta encontrada. Tente outra palavra ou fale com a gente no WhatsApp.</div>';
+    }
+
+    document.getElementById("busca").addEventListener("input", render);
+    document.getElementById("tabs").addEventListener("click", (e) => {
+      if (e.target.dataset.s) { ativa = e.target.dataset.s; render(); }
+    });
+    fetch("/api/faq").then((r) => r.json()).then((d) => { secoes = d; render(); })
+      .catch(() => (document.getElementById("lista").innerHTML = '<div class="empty">Servidor offline.</div>'));
+  </script>
+</body>
+</html>
