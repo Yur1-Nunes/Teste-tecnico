@@ -57,7 +57,7 @@ def sinais_de_irritacao(texto: str) -> list[str]:
 
 
 # ------------------------------------------------------- 2. classificação
-PROMPT_CLASSIFICACAO = """Você é um classificador de mensagens de clientes da TechSupport Solutions (software de gestão SaaS).
+PROMPT_CLASSIFICACAO = """Você é um classificador de mensagens de clientes da Dino Tech (software de gestão SaaS).
 Classifique a mensagem e responda APENAS com JSON:
 {
   "categoria": um de %s,
@@ -124,7 +124,7 @@ def buscar_base(texto: str, k: int = 2) -> list[dict]:
 
 
 # ------------------------------------------------------- 5. redação da resposta
-PROMPT_RESPOSTA = """Você é o assistente virtual da TechSupport Solutions respondendo no WhatsApp.
+PROMPT_RESPOSTA = """Você é o assistente virtual da Dino Tech respondendo no WhatsApp.
 REGRAS OBRIGATÓRIAS:
 - Use SOMENTE as informações dos ARTIGOS fornecidos. Não invente preços, prazos, links ou procedimentos.
 - Se os artigos não respondem à pergunta do cliente, retorne "coberto": false.
@@ -161,7 +161,7 @@ MSG_TRANSBORDO = {
 }
 MSG_AMBIGUA = ("Olá! Quero te ajudar, mas preciso de um pouco mais de detalhe. 😊 Você precisa de ajuda com: "
                "1) acesso/problema técnico, 2) planos e preços, ou 3) pagamento/financeiro? Pode descrever o que aconteceu.")
-MSG_FORA_ESCOPO = ("Posso ajudar apenas com assuntos da TechSupport Solutions: suporte técnico, planos, pagamentos e "
+MSG_FORA_ESCOPO = ("Posso ajudar apenas com assuntos da Dino Tech: suporte técnico, planos, pagamentos e "
                    "dúvidas sobre nossos serviços. Tem algo nesse sentido em que eu possa ajudar?")
 
 MOTIVOS = {

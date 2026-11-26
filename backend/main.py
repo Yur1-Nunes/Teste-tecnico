@@ -14,7 +14,7 @@ from pydantic import BaseModel  # noqa: E402
 
 from . import automation, database as db, llm  # noqa: E402
 
-app = FastAPI(title="TechSupport · Atendimento com IA", version="1.0")
+app = FastAPI(title="Dino Tech · Atendimento com IA", version="1.0")
 db.init_db()
 
 

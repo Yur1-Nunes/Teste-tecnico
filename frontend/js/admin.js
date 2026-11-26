@@ -37,7 +37,7 @@ function montarSidebar() {
   const link = (id, href, txt, extra = "") =>
     `<a class="nav ${pagina === id ? "active" : ""}" href="${href}"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">${ICONES[id]}</svg>${txt}${extra}</a>`;
   $("#sidebar").innerHTML = `
-    <a class="brand" href="index.html"><span class="brand-logo"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 14v-3a9 9 0 0 1 18 0v3"/><path d="M21 15a2 2 0 0 1-2 2h-1v-6h1a2 2 0 0 1 2 2zM3 15a2 2 0 0 0 2 2h1v-6H5a2 2 0 0 0-2 2z"/></svg></span>TechSupport</a>
+    <a class="brand" href="index.html"><img class="brand-logo" src="img/logo.png" alt="Dino Tech" />Dino Tech</a>
     ${link("dashboard", "dashboard.html", "Dashboard")}
     ${link("tickets", "tickets.html", "Fila de tickets", '<span class="badge-count" id="badge" hidden></span>')}
     ${link("historico", "historico.html", "Histórico")}

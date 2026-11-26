@@ -11,14 +11,14 @@
     "categoria": "suporte_tecnico",
     "titulo": "Sistema lento ou fora do ar",
     "palavras_chave": ["lento", "lentidão", "fora do ar", "caiu", "erro", "travando", "carregando", "instabilidade", "não abre", "nao abre"],
-    "conteudo": "Em caso de lentidão, limpe o cache do navegador e tente em uma aba anônima. Navegadores suportados: Chrome, Edge e Firefox nas duas últimas versões. O status dos serviços em tempo real está em status.techsupport.com.br. Manutenções programadas ocorrem aos domingos, das 2h às 4h."
+    "conteudo": "Em caso de lentidão, limpe o cache do navegador e tente em uma aba anônima. Navegadores suportados: Chrome, Edge e Firefox nas duas últimas versões. O status dos serviços em tempo real está em status.dinotech.com.br. Manutenções programadas ocorrem aos domingos, das 2h às 4h."
   },
   {
     "id": "KB-003",
     "categoria": "suporte_tecnico",
     "titulo": "Integração e API",
     "palavras_chave": ["api", "integração", "integracao", "token", "webhook", "endpoint", "documentação", "documentacao"],
-    "conteudo": "A documentação da API está em docs.techsupport.com.br. Tokens de API são gerados em Configurações > Integrações e valem por 90 dias. O limite padrão é de 100 requisições por minuto no plano Profissional e 500 no plano Empresarial."
+    "conteudo": "A documentação da API está em docs.dinotech.com.br. Tokens de API são gerados em Configurações > Integrações e valem por 90 dias. O limite padrão é de 100 requisições por minuto no plano Profissional e 500 no plano Empresarial."
   },
   {
     "id": "KB-004",
@@ -46,7 +46,7 @@
     "categoria": "duvida_comercial",
     "titulo": "Horário de atendimento",
     "palavras_chave": ["horário", "horario", "atendimento", "funcionamento", "aberto", "telefone", "contato", "falar"],
-    "conteudo": "O atendimento humano funciona de segunda a sexta, das 8h às 18h (horário de Brasília). O assistente virtual responde 24 horas por dia. Telefone: (11) 4000-1234. E-mail: suporte@techsupport.com.br."
+    "conteudo": "O atendimento humano funciona de segunda a sexta, das 8h às 18h (horário de Brasília). O assistente virtual responde 24 horas por dia. Telefone: (11) 4000-1234. E-mail: suporte@dinotech.com.br."
   },
   {
     "id": "KB-008",
@@ -60,6 +60,6 @@
     "categoria": "politica",
     "titulo": "Privacidade e LGPD",
     "palavras_chave": ["lgpd", "dados", "privacidade", "excluir meus dados", "segurança", "seguranca", "backup"],
-    "conteudo": "Os dados são armazenados em servidores no Brasil, com backup diário e criptografia em repouso. Solicitações de exportação ou exclusão de dados (LGPD) devem ser enviadas para dpo@techsupport.com.br e são atendidas em até 15 dias."
+    "conteudo": "Os dados são armazenados em servidores no Brasil, com backup diário e criptografia em repouso. Solicitações de exportação ou exclusão de dados (LGPD) devem ser enviadas para dpo@dinotech.com.br e são atendidas em até 15 dias."
   }
 ]

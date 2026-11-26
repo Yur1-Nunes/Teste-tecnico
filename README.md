@@ -1,5 +1,7 @@
 # Automação de Atendimento ao Cliente com IA
 
+<p align="center"><img src="frontend/img/logo.png" width="120" alt="Dino Tech" /></p>
+
 Protótipo que recebe mensagens de clientes vindas do **WhatsApp (simulado)**, classifica intenção e urgência, responde dúvidas usando **apenas** uma base de conhecimento interna e encaminha para um humano (com resumo estruturado) tudo que for sensível, não coberto ou de cliente insatisfeito. Todo atendimento fica registrado em **SQLite** e aparece num painel administrativo.
 
 | Camada | Tecnologia |
