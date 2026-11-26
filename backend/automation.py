@@ -22,6 +22,7 @@ Regras de comportamento da IA (definidas pela empresa):
   Pedido de vendedor ....... criar oportunidade comercial
 """
 import json
+import math
 import re
 import time
 import unicodedata
@@ -35,7 +36,7 @@ KB: list[dict] = json.loads((Path(__file__).parent / "knowledge_base.json").read
 CATEGORIAS = ["duvida_comercial", "suporte_tecnico", "reclamacao", "cancelamento_reembolso", "fora_escopo", "ambigua"]
 URGENCIAS = ["baixa", "media", "alta", "critica"]
 SENTIMENTOS = ["positivo", "neutro", "negativo", "muito_negativo"]
-ENCAMINHAMENTOS_IA = ["nenhum", "negociacao", "orcamento", "agendamento", "financeiro", "contrato"]
+ENCAMINHAMENTOS_IA = ["nenhum", "humano", "negociacao", "orcamento", "agendamento", "financeiro", "contrato"]
 CONFIANCA_MINIMA = 0.7
 
 # ---------------------------------------------------------------- utilidades
@@ -81,9 +82,15 @@ TERMOS_AGENDAMENTO = ["falar com um vendedor", "falar com vendedor", "falar com 
                       "agendar uma visita", "marcar uma visita", "agendar uma apresentacao",
                       "agendar uma demonstracao", "me liga", "me ligue", "me ligar", "entrem em contato comigo",
                       "entre em contato comigo", "vendedor", "consultor comercial"]
+TERMOS_HUMANO = ["falar com um atendente", "falar com atendente", "falar com o atendente", "falar com uma pessoa",
+                 "falar com alguem", "falar com um humano", "falar com humano", "atendente humano",
+                 "atendimento humano", "pessoa de verdade", "quero um atendente", "chama um atendente",
+                 "me transfere", "transferir para um atendente", "robo"]
 TERMOS_IRRITACAO = ["absurdo", "pessimo", "pessima", "ridiculo", "vergonha", "lixo", "palhacada", "descaso",
                     "inaceitavel", "horrivel", "nunca mais", "to cansado", "estou cansado", "revoltado",
                     "incompetente", "porcaria", "raiva", "indignado"]
+RE_SAUDACAO = re.compile(r"(oi+e?|ola|opa|e ai|eai|bom dia|boa tarde|boa noite|hello|hey)"
+                         r"(,? (tudo bem|tudo bom|td bem|como vai))?|tudo bem|tudo bom")
 TERMOS_FORA_ESCOPO = ["previsao do tempo", "futebol", "receita de", "piada", "capital da", "filme",
                       "horoscopo", "jogo do", "eleicao", "loteria"]
 
@@ -177,7 +184,8 @@ Categorias:
 Encaminhamento (use "nenhum" para perguntas apenas informativas, como "quanto custa?" ou "como funciona?"):
 - negociacao: o cliente quer NEGOCIAR valores, descontos ou condições especiais.
 - orcamento: o cliente quer CONTRATAR um serviço ou RECEBER uma proposta/orçamento.
-- agendamento: o cliente quer FALAR com um vendedor ou AGENDAR uma reunião.
+- humano: o cliente pede para falar com um ATENDENTE/pessoa (não é pedido de vendedor).
+- agendamento: o cliente quer falar com um VENDEDOR/consultor comercial ou AGENDAR uma reunião comercial.
 - financeiro: o cliente relata cobrança indevida, duplicada ou valor errado.
 - contrato: o cliente pede alteração no contrato, interpretação de cláusula ou relata descumprimento.
 Urgência: critica = risco jurídico/financeiro ou operação do cliente parada; alta = cliente irritado ou bloqueado;
@@ -209,8 +217,15 @@ def classificar_por_regras(texto: str) -> dict:
             "resumo": texto.strip()[:160], "dados_faltantes": ""}
 
 
-def classificar(texto: str) -> tuple[dict, str]:
-    r = llm.gerar_json(f"Mensagem do cliente:\n\"\"\"{texto}\"\"\"", PROMPT_CLASSIFICACAO)
+def _conversa(historico: list[dict]) -> str:
+    if not historico:
+        return ""
+    linhas = "\n".join(f"Cliente: {h['mensagem']}\nAtendente: {h['resposta']}" for h in historico)
+    return f"CONVERSA ANTERIOR (contexto; classifique/responda só a mensagem atual):\n{linhas}\n\n"
+
+
+def classificar(texto: str, historico: list[dict] | None = None) -> tuple[dict, str]:
+    r = llm.gerar_json(f"{_conversa(historico or [])}Mensagem atual do cliente:\n\"\"\"{texto}\"\"\"", PROMPT_CLASSIFICACAO)
     if r and r.get("categoria") in CATEGORIAS and r.get("urgencia") in URGENCIAS:
         if r.get("sentimento") not in SENTIMENTOS:
             r["sentimento"] = "neutro"
@@ -243,16 +258,21 @@ REGRAS OBRIGATÓRIAS:
 3. Não negocie e não ofereça condições especiais.
 4. Contratos: não interprete cláusulas nem prometa alterações; apenas repita o que o artigo diz.
 5. Dados pessoais: nunca peça CPF, senha, dados de cartão ou bancários. Peça só o mínimo necessário.
-6. Tom cordial e objetivo, até 4 frases, português do Brasil, sem markdown.
+6. Tom cordial, próximo e objetivo, como um bom atendente de WhatsApp: até 4 frases, português do Brasil, sem markdown.
+   Responda direto ao que foi perguntado (não repita o artigo inteiro). Cumprimente pelo primeiro nome só na
+   primeira mensagem da conversa; depois, não repita saudações. Use a conversa anterior apenas como contexto.
 7. "confianca": número de 0 a 1 indicando o quanto os artigos respondem COMPLETAMENTE à pergunta
    (1 = resposta direta no artigo; abaixo de 0.7 = resposta parcial ou incerta).
 Responda APENAS com JSON: {"coberto": true|false, "confianca": 0.0, "resposta": "...", "fontes": ["<id do artigo usado>", ...]}"""
 
 
-def redigir_resposta(texto: str, nome: str | None, artigos: list[dict]) -> tuple[dict, str]:
+def redigir_resposta(texto: str, nome: str | None, artigos: list[dict],
+                     historico: list[dict] | None = None) -> tuple[dict, str]:
     contexto = "\n\n".join(f"[{a['id']}] {a['pergunta']}\n{a['conteudo']}" for a in artigos)
+    primeira = "sim" if not historico else "não"
     r = llm.gerar_json(
-        f"ARTIGOS:\n{contexto}\n\nCliente: {nome or 'cliente'}\nMensagem: \"\"\"{texto}\"\"\"",
+        f"ARTIGOS:\n{contexto}\n\n{_conversa(historico or [])}Cliente: {nome or 'cliente'}"
+        f" (primeira mensagem da conversa: {primeira})\nMensagem atual: \"\"\"{texto}\"\"\"",
         PROMPT_RESPOSTA,
     )
     ids_validos = {a["id"] for a in artigos}
@@ -263,19 +283,47 @@ def redigir_resposta(texto: str, nome: str | None, artigos: list[dict]) -> tuple
         except (TypeError, ValueError):
             r["confianca"] = 0.0  # sem nota de confiança = não confiamos
         return r, "gemini"
-    # Reserva sem IA: devolve o artigo literalmente (zero risco de alucinação).
+    # Reserva sem IA: devolve o trecho literal do artigo que trata da pergunta (zero risco de alucinação).
     a = artigos[0]
-    saud = f"Olá, {nome.split()[0]}! " if nome else "Olá! "
-    return {"coberto": True, "confianca": 1.0, "resposta": f"{saud}{a['conteudo']}", "fontes": [a["id"]]}, "regras"
+    saud = "" if historico else (f"Olá, {nome.split()[0]}! " if nome else "Olá! ")
+    return {"coberto": True, "confianca": 1.0, "resposta": f"{saud}{trecho_relevante(texto, a['conteudo'])}",
+            "fontes": [a["id"]]}, "regras"
+
+
+PALAVRAS_VAZIAS = {"qual", "quais", "como", "voces", "voce", "para", "pelo", "pela", "sobre", "tenho", "minha",
+                   "meu", "isso", "esse", "essa", "quero", "gostaria", "muito", "desde", "quanto", "quando", "onde",
+                   "ainda", "fazer", "faz", "tem", "posso", "pode", "preciso"}
+
+
+def trecho_relevante(pergunta: str, conteudo: str, maximo: int = 3) -> str:
+    """Frases do artigo que respondem à pergunta (na ordem original); o artigo inteiro se nenhuma casar."""
+    radicais = {p[:5] for p in re.findall(r"\w{4,}", normalizar(pergunta)) if p not in PALAVRAS_VAZIAS}
+    frases = re.split(r"(?<=[.!?])\s+", conteudo.strip())
+    notas = [sum(r in normalizar(f) for r in radicais) for f in frases]
+    melhor = max(notas, default=0)
+    if melhor == 0 or len(frases) == 1:
+        return conteudo
+    corte = max(1, math.ceil(melhor * 0.6))  # frases com pelo menos 60% da pontuação da melhor
+    escolhidas = sorted(sorted(range(len(frases)), key=lambda i: -notas[i])[:maximo])
+    return " ".join(frases[i] for i in escolhidas if notas[i] >= corte)
 
 
 # ------------------------------------------------------- respostas e destinos fixos
+# {nome} vira ", Ana" (primeiro nome do cliente) ou some quando não há nome; {t} é o protocolo.
+# Prazos alinhados ao SLA publicado no FAQ (PRZ-02).
+PRAZO = {"critica": "em até 1 hora", "alta": "em até 4 horas", "media": "em até 8 horas úteis", "baixa": "em até 2 dias úteis"}
 MSG_TRANSBORDO = {
-    "critica": "Entendi a importância do seu caso. Encaminhei agora para um especialista da nossa equipe (protocolo #{t}). Você terá retorno prioritário em até 1 hora.",
-    "alta": "Sinto muito pelo transtorno. Seu caso foi encaminhado para um atendente humano (protocolo #{t}) e você terá retorno em até 4 horas.",
-    "media": "Para te dar uma resposta precisa, encaminhei sua mensagem para nossa equipe (protocolo #{t}). Retornamos em até 8 horas úteis.",
-    "baixa": "Para te dar uma resposta precisa, encaminhei sua mensagem para nossa equipe (protocolo #{t}). Retornamos em até 2 dias úteis.",
-}  # prazos alinhados ao SLA publicado no FAQ (PRZ-02)
+    "critica": "Entendi a importância do seu caso{nome}. Encaminhei agora para um especialista da nossa equipe "
+               "(protocolo #{t}) e o retorno é prioritário, em até 1 hora.",
+    "alta": "Sinto muito pelo transtorno{nome}. Encaminhei seu caso para um atendente da nossa equipe (protocolo #{t}) "
+            "e o retorno é em até 4 horas.",
+    "media": "Obrigado pela mensagem{nome}! Essa resposta precisa de alguém da nossa equipe, então já encaminhei "
+             "(protocolo #{t}). O retorno é em até 8 horas úteis.",
+    "baixa": "Obrigado pela mensagem{nome}! Essa resposta precisa de alguém da nossa equipe, então já encaminhei "
+             "(protocolo #{t}). O retorno é em até 2 dias úteis.",
+}
+MSG_JA_EM_ATENDIMENTO = ("Pode deixar{nome}: seu atendimento já está com a nossa equipe (protocolo #{t}) e acrescentei "
+                         "esta mensagem a ele, para ninguém precisar perguntar de novo. O retorno é {prazo}.")
 MSG_AMBIGUA = ("Olá! Quero te ajudar, mas preciso de um pouco mais de detalhe. 😊 Você precisa de: "
                "1) suporte técnico ou abrir um chamado, 2) conhecer nossos serviços, planos e orçamentos, ou "
                "3) ajuda com pagamentos e contratos? Pode descrever o que aconteceu.")
@@ -288,23 +336,29 @@ MSG_FORA_ESCOPO = ("Esse assunto precisa de um atendimento especializado e está
 DESTINOS = {
     "risco_juridico": ("atendimento", "chamado", "critica", "Menção a Procon/jurídico", None),
     "financeiro": ("financeiro", "chamado", "alta", "Reclamação financeira",
-                   "Sinto muito pelo transtorno. Encaminhei seu caso para o nosso time financeiro (protocolo #{t}), "
-                   "que vai analisar a cobrança e retornar em até 4 horas."),
+                   "Sinto muito pelo transtorno{nome}. Já encaminhei seu caso ao nosso time financeiro "
+                   "(protocolo #{t}), que vai analisar a cobrança e retornar em até 4 horas. Se tiver o número "
+                   "da fatura, pode me mandar aqui que eu anexo ao atendimento."),
     "cancelamento_reembolso": ("comercial", "chamado", "alta", "Cancelamento/reembolso",
-                               "Recebi sua solicitação. Cancelamentos e reembolsos são analisados pela nossa equipe, "
-                               "que vai entrar em contato em até 4 horas (protocolo #{t})."),
+                               "Recebi seu pedido{nome}. Cancelamentos e reembolsos são analisados pela nossa equipe, "
+                               "que vai falar com você em até 4 horas (protocolo #{t}). Se quiser, me conte o motivo "
+                               "que eu já deixo anotado para eles."),
     "contrato": ("comercial", "chamado", "alta", "Questão contratual",
-                 "Alterações e dúvidas sobre cláusulas do contrato são tratadas pela nossa equipe comercial. "
-                 "Encaminhei seu caso (protocolo #{t}) e retornamos em até 4 horas."),
+                 "Entendi{nome}. Alterações e dúvidas sobre cláusulas de contrato são tratadas pela nossa equipe "
+                 "comercial, então já encaminhei seu caso (protocolo #{t}). O retorno é em até 4 horas."),
     "cliente_insatisfeito": (None, "chamado", "alta", "Alta insatisfação do cliente", None),
+    "pedido_humano": ("atendimento", "chamado", "media", "Cliente pediu atendente humano",
+                      "Claro{nome}! Já chamei um atendente da nossa equipe para continuar com você (protocolo #{t}). "
+                      "O retorno é em até 8 horas úteis. Se quiser, me conte o assunto que eu já deixo anotado."),
     "negociacao": ("comercial", "oportunidade", "alta", "Negociação de valores/condições",
-                   "Condições comerciais e descontos especiais são definidos pelo nosso time de vendas. "
-                   "Encaminhei seu pedido a um consultor (protocolo #{t}), que retorna com prioridade em até 4 horas."),
+                   "Boa pergunta{nome}! Condições especiais e descontos são definidos pelo nosso time de vendas, "
+                   "então já passei seu pedido para um consultor (protocolo #{t}). Ele retorna com prioridade, "
+                   "em até 4 horas."),
     "orcamento": ("comercial", "oportunidade", "media", "Pedido de orçamento/contratação",
-                  "Que ótimo! Registrei seu interesse e um consultor comercial vai entrar em contato em até 1 dia útil "
-                  "para entender sua necessidade e enviar a proposta (protocolo #{t})."),
+                  "Que ótimo{nome}! Registrei seu interesse e um consultor comercial vai falar com você em até "
+                  "1 dia útil para entender sua necessidade e enviar a proposta (protocolo #{t})."),
     "agendamento": ("comercial", "oportunidade", "media", "Pedido para falar com vendedor",
-                    "Combinado! Um consultor comercial vai entrar em contato em até 1 dia útil para agendar "
+                    "Combinado{nome}! Um consultor comercial vai entrar em contato em até 1 dia útil para agendar "
                     "a conversa (protocolo #{t})."),
     "sem_cobertura_kb": (None, "chamado", None, "Assunto não coberto pelo FAQ", None),
     "baixa_confianca": (None, "chamado", None, "Baixa confiança na resposta da IA", None),
@@ -324,9 +378,12 @@ def regra_de_encaminhamento(n: str, texto: str, cls: dict) -> tuple[str | None, 
         ("contrato", _tem(n, TERMOS_CONTRATO), ia == "contrato"),
         ("cliente_insatisfeito", irrit if len(irrit) >= 2 else [],
          cls["sentimento"] == "muito_negativo" or cls["categoria"] == "reclamacao"),
+        # Atendente, orçamento e vendedor só por pedido explícito (termos): nos testes, a IA sugeria
+        # "atendente" para perguntas que o FAQ responde (ex.: "minha internet está lenta").
+        ("pedido_humano", _tem(n, TERMOS_HUMANO), False),
         ("negociacao", _tem(n, TERMOS_NEGOCIACAO), ia == "negociacao"),
-        ("orcamento", _tem(n, TERMOS_ORCAMENTO), ia == "orcamento"),
-        ("agendamento", _tem(n, TERMOS_AGENDAMENTO), ia == "agendamento"),
+        ("orcamento", _tem(n, TERMOS_ORCAMENTO), False),
+        ("agendamento", _tem(n, TERMOS_AGENDAMENTO), False),
     ]
     # 1º as regras por termos (determinísticas); só depois os sinais da IA, na mesma ordem de prioridade.
     for motivo, termos, _ in checagens:
@@ -351,6 +408,21 @@ def processar_mensagem(texto: str, nome: str | None = None, telefone: str | None
     texto, removidos = proteger_dados((texto or "").strip())
     if removidos:
         etapa("Proteção de dados", f"{' e '.join(removidos)} mascarado(s) antes da IA e do banco", "regra")
+    historico = db.historico_cliente(telefone)  # memória: últimas trocas deste cliente na última hora
+    vocativo = f", {nome.split()[0]}" if nome and nome.strip() else ""
+    if RE_SAUDACAO.fullmatch(normalizar(texto).strip(" !.,?😊🙂👋")):
+        # saudação pura: boas-vindas imediatas, sem gastar chamada de IA
+        etapa("Saudação", "Mensagem só de cumprimento → boas-vindas (sem IA)", "regra")
+        resposta = (f"Olá{vocativo}! 👋 Sou o assistente virtual da Dino Tech. Posso tirar dúvidas sobre nossos "
+                    "serviços, planos, prazos e pagamentos, ajudar com suporte técnico ou chamar um atendente. "
+                    "Como posso te ajudar?") if not historico else f"Oi{vocativo}! Em que mais posso ajudar?"
+        resultado = {"categoria": "ambigua", "urgencia": "baixa", "sentimento": "neutro", "fontes": [],
+                     "motivo_transbordo": None, "setor": None, "tipo": None, "status": "aguardando_cliente",
+                     "resposta": resposta, "tempo_ms": int((time.perf_counter() - t0) * 1000), "motor": "regras"}
+        atendimento_id = db.salvar_atendimento({**resultado, "canal": canal, "cliente_nome": nome,
+                                                "cliente_telefone": telefone, "mensagem": texto})
+        etapa("Registro", f"Atendimento #{atendimento_id} salvo no SQLite", "regra")
+        return {**resultado, "atendimento_id": atendimento_id, "ticket_id": None, "etapas": etapas}
     if len(re.findall(r"[a-zA-ZÀ-ÿ]", texto)) < 2:
         etapa("Validação", "Mensagem vazia ou sem texto legível", "regra")
         cls, motor = {"categoria": "ambigua", "urgencia": "baixa", "sentimento": "neutro",
@@ -358,13 +430,20 @@ def processar_mensagem(texto: str, nome: str | None = None, telefone: str | None
     else:
         etapa("Validação", "Entrada válida", "regra")
         # 2. classificação
-        cls, motor = classificar(texto)
+        cls, motor = classificar(texto, historico)
         extra = f" · encaminhamento {cls['encaminhamento']}" if cls.get("encaminhamento", "nenhum") != "nenhum" else ""
         etapa("Classificação", f"{cls['categoria']} · urgência {cls['urgencia']} · sentimento {cls['sentimento']}{extra}",
               "ia" if motor == "gemini" else "regra")
 
     n = normalizar(texto)
     artigos = buscar_base(texto) if texto else []
+    assunto_proprio = bool(artigos)
+    protocolo_aberto = db.chamado_aberto_do_cliente(telefone) if historico else None
+    if not artigos and texto and historico:
+        # pergunta de continuação ("e para 10 usuários?"): busca junto com a mensagem anterior do cliente
+        artigos = buscar_base(f"{historico[-1]['mensagem']} {texto}")
+    if historico:
+        etapa("Memória", f"{len(historico)} mensagem(ns) anterior(es) deste cliente usadas como contexto", "regra")
     resultado = {"categoria": cls["categoria"], "urgencia": cls["urgencia"], "sentimento": cls["sentimento"],
                  "fontes": [], "motivo_transbordo": None, "setor": None, "tipo": None}
 
@@ -380,10 +459,16 @@ def processar_mensagem(texto: str, nome: str | None = None, telefone: str | None
             resultado["categoria"] = "duvida_comercial"
     elif cls["categoria"] == "ambigua":
         etapa("Resposta", "Mensagem ambígua → pedido de esclarecimento (sem chamado)", "regra")
-        resultado.update(status="aguardando_cliente", resposta=MSG_AMBIGUA)
+        resposta = (MSG_AMBIGUA if not historico else
+                    f"Não entendi bem{vocativo}. Pode me explicar com um pouco mais de detalhe o que você precisa?")
+        resultado.update(status="aguardando_cliente", resposta=resposta)
     elif cls["categoria"] == "fora_escopo":
         etapa("Resposta", "Fora do escopo → informa que precisa de atendimento especializado", "regra")
         resultado.update(status="fora_escopo", resposta=MSG_FORA_ESCOPO)
+    elif protocolo_aberto and not assunto_proprio:
+        # ex.: "quero falar agora" logo após pedir atendente → é insistência, não uma pergunta nova
+        etapa("Continuidade", "Sem assunto novo e o cliente já tem protocolo aberto", "regra")
+        resultado["status"] = "aguardando_cliente"  # o bloco de continuidade anexa ao protocolo
     elif not artigos:
         # 4. FAQ sem resultado: informação inexistente → não inventar
         motivo = "sem_cobertura_kb"
@@ -391,7 +476,7 @@ def processar_mensagem(texto: str, nome: str | None = None, telefone: str | None
     else:
         etapa("Busca no FAQ", "Artigos: " + ", ".join(a["id"] for a in artigos), "regra")
         # 5. redação
-        r, motor_r = redigir_resposta(texto, nome, artigos)
+        r, motor_r = redigir_resposta(texto, nome, artigos, historico)
         tipo_r = "ia" if motor_r == "gemini" else "regra"
         # 6. validação da resposta (regras fixas sobre a saída da IA)
         inventados = valores_fora_da_fonte(r["resposta"], artigos, texto)
@@ -437,17 +522,39 @@ def processar_mensagem(texto: str, nome: str | None = None, telefone: str | None
         resultado["_ticket"] = (prioridade, rotulo, resumo, artigos[0]["conteudo"] if artigos else None,
                                 setor, tipo, msg or MSG_TRANSBORDO[prioridade])
 
+    # continuidade: se o cliente já tem um protocolo aberto, a nova mensagem entra nele (sem abrir outro)
+    ticket_id = None
+    aberto = None
+    if motivo or resultado.get("status") == "aguardando_cliente":
+        aberto = db.chamado_aberto_do_cliente(telefone)
+        mesmo_assunto = (not motivo or motivo in ("pedido_humano", "cliente_insatisfeito")
+                         or (aberto and resultado.get("setor") == aberto["setor"]))
+        if aberto and mesmo_assunto:
+            resultado.pop("_ticket", None)
+            prioridade = max(aberto["prioridade"], resultado["urgencia"], key=ORDEM_URGENCIA.get)
+            ticket_id = aberto["id"]
+            if aberto["tipo"] == "oportunidade" and prioridade != "alta":
+                prazo = "em até 1 dia útil"
+            else:
+                prazo = PRAZO[prioridade]
+            resultado.update(urgencia=prioridade, setor=aberto["setor"], tipo=aberto["tipo"],
+                             motivo_transbordo=motivo or "continuacao",
+                             status="encaminhado_comercial" if aberto["tipo"] == "oportunidade" else "transbordo_humano",
+                             resposta=MSG_JA_EM_ATENDIMENTO.format(nome=vocativo, t=ticket_id, prazo=prazo))
+            db.anexar_ao_chamado(ticket_id, texto or "(vazia)", prioridade)
+            etapa("Continuidade", f"Cliente já tem o protocolo #{ticket_id} aberto: mensagem anexada a ele, "
+                                  "sem abrir outro", "regra")
+
     resultado["tempo_ms"] = int((time.perf_counter() - t0) * 1000)
     resultado["motor"] = motor
     # registro
-    ticket_id = None
     atendimento_id = db.salvar_atendimento({
         **resultado, "canal": canal, "cliente_nome": nome, "cliente_telefone": telefone, "mensagem": texto or "(vazia)",
     })
     if "_ticket" in resultado:
         prioridade, rotulo, resumo, sugestao, setor, tipo, msg = resultado.pop("_ticket")
         ticket_id = db.criar_ticket(atendimento_id, prioridade, rotulo, resumo, sugestao, setor, tipo)
-        resultado["resposta"] = msg.format(t=ticket_id)
+        resultado["resposta"] = msg.format(t=ticket_id, nome=vocativo)
         nome_tipo = "Oportunidade comercial" if tipo == "oportunidade" else "Chamado"
         etapa(nome_tipo, f"{nome_tipo} #{ticket_id} → setor {setor} (prioridade {prioridade})", "regra")
         db.atualizar_resposta(atendimento_id, resultado["resposta"])

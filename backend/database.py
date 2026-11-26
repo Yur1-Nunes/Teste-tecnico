@@ -2,7 +2,7 @@
 import json
 import os
 import sqlite3
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 
 DB_PATH = Path(os.getenv("DB_PATH") or Path(__file__).resolve().parent.parent / "data" / "atendimentos.db")
@@ -95,6 +95,41 @@ def criar_ticket(atendimento_id: int, prioridade: str, motivo: str, resumo: str,
 def atualizar_resposta(atendimento_id: int, resposta: str):
     with _conn() as c:
         c.execute("UPDATE atendimentos SET resposta=? WHERE id=?", (resposta, atendimento_id))
+
+
+def _desde(minutos: int) -> str:
+    return (datetime.now() - timedelta(minutes=minutos)).isoformat(timespec="seconds")
+
+
+def historico_cliente(telefone: str | None, minutos: int = 60, limite: int = 4) -> list[dict]:
+    """Últimas trocas do mesmo cliente (memória da conversa), da mais antiga para a mais recente."""
+    if not telefone:
+        return []
+    with _conn() as c:
+        rows = c.execute(
+            """SELECT mensagem, resposta FROM atendimentos WHERE cliente_telefone=? AND criado_em >= ?
+               ORDER BY id DESC LIMIT ?""", (telefone, _desde(minutos), limite)).fetchall()
+    return [dict(r) for r in rows][::-1]
+
+
+def chamado_aberto_do_cliente(telefone: str | None, minutos: int = 240) -> dict | None:
+    """Chamado/oportunidade ainda não resolvido do mesmo cliente, aberto nas últimas horas."""
+    if not telefone:
+        return None
+    with _conn() as c:
+        r = c.execute(
+            """SELECT t.* FROM tickets t JOIN atendimentos a ON a.id = t.atendimento_id
+               WHERE a.cliente_telefone = ? AND t.status != 'resolvido' AND t.criado_em >= ?
+               ORDER BY t.id DESC LIMIT 1""", (telefone, _desde(minutos))).fetchone()
+    return dict(r) if r else None
+
+
+def anexar_ao_chamado(ticket_id: int, mensagem: str, prioridade: str):
+    """Acrescenta a nova mensagem do cliente ao resumo do chamado (sem abrir outro protocolo)."""
+    with _conn() as c:
+        c.execute(
+            """UPDATE tickets SET resumo = resumo || ?, prioridade = ?, atualizado_em = ? WHERE id = ?""",
+            (f"\nNova mensagem ({datetime.now():%H:%M}): {mensagem}", prioridade, _now(), ticket_id))
 
 
 def listar_atendimentos(limite: int = 500) -> list[dict]:

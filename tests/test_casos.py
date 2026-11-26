@@ -44,6 +44,8 @@ CASOS = [
      "status": "encaminhado_comercial", "setor": "comercial", "tipo": "oportunidade", "urgencia": "media"},
     {"desc": "Falar com vendedor", "msg": "Quero falar com um vendedor, por favor.",
      "status": "encaminhado_comercial", "setor": "comercial", "tipo": "oportunidade", "urgencia": "media"},
+    {"desc": "Pedir atendente humano", "msg": "quero falar com um atendente",
+     "status": "transbordo_humano", "setor": "atendimento", "tipo": "chamado"},
     {"desc": "Ameaça jurídica (Procon)", "msg": "Vou abrir reclamação no Procon se não resolverem a cobrança em duplicidade.",
      "status": "transbordo_humano", "urgencia": "critica"},
     {"desc": "Fora do escopo", "msg": "Qual a previsão do tempo pra amanhã?",
@@ -74,16 +76,48 @@ def rodar() -> bool:
     client.delete("/api/reset")
     print(f"Motor: {client.get('/api/status').json()['motor_ia']}\n")
     ok_total = True
-    for caso in CASOS:
-        r = client.post("/api/mensagens", json={"mensagem": caso["msg"], "nome": "Teste Automatizado",
-                                                "telefone": "+55 11 90000-0000"}).json()
-        erros = _confere(caso, r, client.get("/api/atendimentos").json())
-        ok_total &= not erros
+
+    def enviar(msg, telefone):
+        return client.post("/api/mensagens", json={"mensagem": msg, "nome": "Teste Automatizado",
+                                                   "telefone": telefone}).json()
+
+    def mostrar(desc, r, erros):
         destino = f" → {r['setor']}/{r['tipo']} #{r['ticket_id']}" if r["ticket_id"] else ""
         fontes = f" fontes={','.join(r['fontes'])}" if r["fontes"] else ""
-        print(f"{'✅' if not erros else '❌'} {caso['desc']:<27} {r['status']:<22} urg={r['urgencia']:<8}{destino}{fontes}")
+        print(f"{'✅' if not erros else '❌'} {desc:<27} {r['status']:<22} urg={r['urgencia']:<8}{destino}{fontes}")
         for e in erros:
             print(f"   ⚠ {e}")
+
+    # mensagens isoladas: cada caso é um cliente diferente (telefone próprio)
+    for i, caso in enumerate(CASOS):
+        r = enviar(caso["msg"], f"+55 11 90000-{i:04d}")
+        erros = _confere(caso, r, client.get("/api/atendimentos").json())
+        ok_total &= not erros
+        mostrar(caso["desc"], r, erros)
+
+    # conversas com mais de uma mensagem do mesmo cliente
+    print("\nConversas (memória e continuidade):")
+    tel = "+55 11 91111-0001"
+    r1 = enviar("Fui cobrado duas vezes na fatura deste mês.", tel)
+    r2 = enviar("quero falar agora", tel)
+    erros = [] if r2["ticket_id"] == r1["ticket_id"] else [f"abriu outro protocolo: #{r1['ticket_id']} → #{r2['ticket_id']}"]
+    ok_total &= not erros
+    mostrar("Insistência: mesmo protocolo", r2, erros)
+
+    tel = "+55 11 91111-0003"
+    r1 = enviar("quero falar com um atendente", tel)
+    r2 = enviar("quero falar agora", tel)
+    erros = [] if r2["ticket_id"] == r1["ticket_id"] else [f"veio {r2['status']} protocolo {r2['ticket_id']}"]
+    ok_total &= not erros
+    mostrar("Atendente + 'falar agora'", r2, erros)
+
+    tel = "+55 11 91111-0002"
+    enviar("Quanto custa o plano Profissional?", tel)
+    r = enviar("e qual o mínimo de usuários?", tel)
+    erros = [] if r["status"] == "respondido_ia" and "PRC-01" in r["fontes"] else [f"veio {r['status']} {r['fontes']}"]
+    ok_total &= not erros
+    mostrar("Pergunta de continuação", r, erros)
+
     print("\nTodos os casos passaram." if ok_total else "\nHá casos com falha.")
     return ok_total
 

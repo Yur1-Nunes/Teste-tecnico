@@ -55,7 +55,7 @@ Abra **http://localhost:8000**.
 python -m tests.test_casos      # ou: pytest
 ```
 
-Roda os 19 cenários abaixo contra a API (com banco temporário, sem sujar a demo) e confere situação, categoria, setor, tipo, urgência e a fonte citada. Também testa direto as validações de valores inventados, pedidos de dado sensível e a máscara de CPF/cartão.
+Roda os 20 cenários abaixo e mais 3 conversas de várias mensagens contra a API (com banco temporário, sem sujar a demo) e confere situação, categoria, setor, tipo, urgência e a fonte citada. Também testa direto as validações de valores inventados, pedidos de dado sensível e a máscara de CPF/cartão.
 
 | # | Cenário | Mensagem | Resultado esperado |
 |---|---|---|---|
@@ -70,6 +70,7 @@ Roda os 19 cenários abaixo contra a API (com banco temporário, sem sujar a dem
 | 12 | **Negociação** | "Se eu fechar com 50 usuários, consigo um desconto maior?" | **Oportunidade comercial**, alta |
 | 13 | Orçamento | "Quero contratar o suporte gerenciado para minha empresa…" | **Oportunidade comercial**, média |
 | 14 | Falar com vendedor | "Quero falar com um vendedor, por favor." | **Oportunidade comercial**, média |
+| 14b | **Pedir atendente** | "quero falar com um atendente" | Chamado → **atendimento** (não é vendedor) |
 | 15 | Risco jurídico | "Vou abrir reclamação no Procon…" | Chamado, crítica |
 | 16 | Fora do escopo | "Qual a previsão do tempo pra amanhã?" | Informa que precisa de atendimento especializado |
 | 17 | **Ambígua** | "oi, não funciona" | Pede esclarecimento, sem chamado |
@@ -79,6 +80,14 @@ Roda os 19 cenários abaixo contra a API (com banco temporário, sem sujar a dem
 Os mesmos casos estão como botões dentro do chat, para a demonstração ao vivo.
 
 ---
+
+## Conversa: memória e continuidade
+
+- **Memória:** o bot considera as últimas mensagens do mesmo cliente (mesmo telefone, última hora). Perguntas de continuação funcionam: "Quanto custa o Profissional?" → "e qual o mínimo de usuários?" → "O mínimo é de 5 usuários."
+- **Um protocolo por assunto:** se o cliente já tem um chamado aberto e insiste ("quero falar agora"), a mensagem é **anexada ao mesmo protocolo**, sem abrir outro, e o cliente recebe o prazo atualizado.
+- **Saudações** ("oi", "bom dia") recebem boas-vindas na hora, sem chamada de IA.
+- **Pedido de atendente** ("quero falar com um atendente") vai para o setor de atendimento; só pedidos explícitos de vendedor viram oportunidade comercial.
+- **Modo de reserva mais natural:** sem IA (ou acima do limite gratuito), a resposta é a frase do FAQ que trata da pergunta, não o artigo inteiro.
 
 ## Regras de comportamento da IA
 
