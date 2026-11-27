@@ -85,7 +85,14 @@ def faq():
 
 @app.get("/api/atendimentos")
 def atendimentos():
+    """Todas as mensagens, uma por linha (usado na exportação CSV)."""
     return db.listar_atendimentos()
+
+
+@app.get("/api/conversas")
+def conversas():
+    """Uma linha por protocolo, com a conversa completa e os chamados dentro."""
+    return db.listar_conversas()
 
 
 @app.get("/api/tickets")

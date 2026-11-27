@@ -198,6 +198,56 @@ def listar_atendimentos(limite: int = 500) -> list[dict]:
     return out
 
 
+ORDEM_URGENCIA = {"baixa": 0, "media": 1, "alta": 2, "critica": 3}
+
+
+def listar_conversas(limite: int = 300) -> list[dict]:
+    """Uma linha por protocolo, com todas as mensagens e chamados da conversa dentro dela."""
+    with _conn() as c:
+        msgs = [dict(r) for r in c.execute("SELECT * FROM atendimentos ORDER BY id").fetchall()]
+        tks = [dict(r) for r in c.execute("SELECT * FROM tickets ORDER BY id").fetchall()]
+    conversas: dict[str, list[dict]] = {}
+    for m in msgs:
+        m["fontes"] = json.loads(m["fontes"] or "[]")
+        conversas.setdefault(m["protocolo"] or f"sem-protocolo-{m['id']}", []).append(m)
+    tickets_por_protocolo: dict[str, list[dict]] = {}
+    for t in tks:
+        if t["protocolo"]:
+            tickets_por_protocolo.setdefault(t["protocolo"], []).append(t)
+
+    saida = []
+    for chave, ms in conversas.items():
+        ultima = ms[-1]
+        principal = max(ms, key=lambda m: ORDEM_URGENCIA.get(m["urgencia"], 0))  # a mensagem mais urgente
+        tickets = tickets_por_protocolo.get(ultima["protocolo"] or "", [])
+        abertos = [t for t in tickets if t["status"] != "resolvido"]
+        if abertos:
+            status = ("encaminhado_comercial" if all(t["tipo"] == "oportunidade" for t in abertos)
+                      else "transbordo_humano")
+        elif tickets:
+            status = "resolvido_humano"
+        else:
+            status = ultima["status"]
+        saida.append({
+            "protocolo": ultima["protocolo"],
+            "cliente_nome": next((m["cliente_nome"] for m in reversed(ms) if m["cliente_nome"]), None),
+            "cliente_telefone": next((m["cliente_telefone"] for m in reversed(ms) if m["cliente_telefone"]), None),
+            "canal": ultima["canal"],
+            "inicio": ms[0]["criado_em"],
+            "ultima_atividade": ultima["criado_em"],
+            "qtd_mensagens": len(ms),
+            "ultima_mensagem": ultima["mensagem"],
+            "urgencia": principal["urgencia"],
+            "categoria": principal["categoria"],
+            "status": status,
+            "setores": sorted({t["setor"] for t in tickets}),
+            "tickets": tickets,
+            "mensagens": ms,
+        })
+    saida.sort(key=lambda c: (c["ultima_atividade"], c["mensagens"][-1]["id"]), reverse=True)
+    return saida[:limite]
+
+
 def listar_tickets(status: str | None = None) -> list[dict]:
     sql = """SELECT t.*, a.cliente_nome, a.cliente_telefone, a.mensagem, a.categoria, a.sentimento
              FROM tickets t JOIN atendimentos a ON a.id = t.atendimento_id"""
@@ -229,12 +279,16 @@ def atualizar_ticket(ticket_id: int, status: str, responsavel: str | None, respo
 
 
 def metricas() -> dict:
+    from collections import Counter
+    conversas = listar_conversas(limite=100000)  # indicadores por conversa (protocolo), não por mensagem
+    total = len(conversas)
+    automaticos = sum(1 for c in conversas if not c["tickets"])  # resolvidas sem nenhum humano
+    por_status = dict(Counter(c["status"] for c in conversas))
+    por_categoria = dict(Counter(c["categoria"] for c in conversas))
+    por_urgencia = dict(Counter(c["urgencia"] for c in conversas))
     with _conn() as c:
         q = lambda sql: c.execute(sql).fetchall()
-        total = q("SELECT COUNT(*) n FROM atendimentos")[0]["n"]
-        por_status = {r["status"]: r["n"] for r in q("SELECT status, COUNT(*) n FROM atendimentos GROUP BY status")}
-        por_categoria = {r["categoria"]: r["n"] for r in q("SELECT categoria, COUNT(*) n FROM atendimentos GROUP BY categoria")}
-        por_urgencia = {r["urgencia"]: r["n"] for r in q("SELECT urgencia, COUNT(*) n FROM atendimentos GROUP BY urgencia")}
+        mensagens = q("SELECT COUNT(*) n FROM atendimentos")[0]["n"]
         por_motivo = {r["motivo"]: r["n"] for r in q("SELECT motivo, COUNT(*) n FROM tickets GROUP BY motivo")}
         por_setor = {r["setor"]: r["n"] for r in q("SELECT setor, COUNT(*) n FROM tickets GROUP BY setor")}
         oportunidades = q("SELECT COUNT(*) n FROM tickets WHERE tipo = 'oportunidade'")[0]["n"]
@@ -243,9 +297,9 @@ def metricas() -> dict:
         por_dia = [dict(r) for r in q(
             """SELECT substr(criado_em,1,10) dia, COUNT(*) n FROM atendimentos
                GROUP BY dia ORDER BY dia DESC LIMIT 7""")][::-1]
-    automaticos = por_status.get("respondido_ia", 0) + por_status.get("fora_escopo", 0)
     return {
         "total": total,
+        "mensagens": mensagens,
         "automaticos": automaticos,
         "taxa_automacao": round(100 * automaticos / total, 1) if total else 0,
         "transbordos": sum(por_motivo.values()) - oportunidades,

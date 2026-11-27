@@ -44,7 +44,7 @@ Abra **http://localhost:8000**.
 | 1. Site + chat | `/index.html` (`#chat` abre o chat direto) | Página da empresa com o balão do WhatsApp. O cliente informa o próprio nome (e, opcionalmente, o telefone); ↻ começa uma conversa nova. O chat tem botões com os casos de teste. Abrindo `/index.html#chat-trace`, cada resposta mostra os bastidores (etapas marcadas como **IA** ou **REGRA**). |
 | 2. Painel | `/dashboard.html` | Total, taxa de automação, transbordos, chamados pendentes, tempo médio e gráficos por categoria, urgência, situação e motivo. |
 | 3. Fila de chamados | `/tickets.html` | Casos que a IA **não** respondeu, ordenados por prioridade, com resumo estruturado. O atendente assume, responde e resolve. |
-| 4. Histórico | `/historico.html` | Todos os atendimentos com busca, filtros, detalhe e exportação CSV. |
+| 4. Histórico | `/historico.html` | Uma linha por protocolo; ao clicar, abre a conversa completa (cliente e bot, com horário) e os chamados dela. Busca, filtros e exportação CSV (uma linha por mensagem). |
 | FAQ público | `/faq.html` | As perguntas frequentes por categoria, com busca. É a mesma base que a IA consulta. |
 
 | Painel | Fila de chamados |
@@ -241,7 +241,8 @@ tests/test_casos.py    casos de teste automatizados
 | POST | `/api/mensagens` | `{mensagem, nome, telefone, canal, protocolo}` → processa e devolve resposta + registro das etapas |
 | POST | `/webhook/whatsapp` | Mesmo fluxo, aceitando o formato de mensagem da WhatsApp Cloud API (Meta) |
 | GET | `/api/faq` | FAQ agrupado por seção |
-| GET | `/api/atendimentos` | Histórico |
+| GET | `/api/conversas` | Conversas agrupadas por protocolo, com mensagens e chamados |
+| GET | `/api/atendimentos` | Todas as mensagens (exportação CSV) |
 | GET | `/api/tickets?status=` | Fila de chamados |
 | PATCH | `/api/tickets/{id}` | `{status, responsavel, resposta_humana}` |
 | GET | `/api/metricas` | Indicadores do painel |

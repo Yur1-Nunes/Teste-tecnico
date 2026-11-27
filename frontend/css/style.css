@@ -260,3 +260,14 @@ td .clip { max-width: 360px; overflow: hidden; text-overflow: ellipsis; display:
 .chip.setor { background: #e0ecff; color: #1d4ed8; }
 .sim-bar .novo-cliente { flex: none; width: 28px; height: 28px; border-radius: 8px; border: 1px solid var(--border); background: #fff; color: #1a73d1; font-size: 15px; line-height: 1; }
 .sim-bar .novo-cliente:hover { background: #e8f1fc; }
+
+/* conversa completa (histórico) */
+.modal .card { width: min(760px, 100%); }
+.titulo-transcricao { margin: 18px 0 8px; font-size: 14px; color: var(--muted); }
+.transcricao { --c-blue: #1a73d1; display: flex; flex-direction: column; gap: 8px; background: #f5f7fb;
+  border: 1px solid var(--border); border-radius: 12px; padding: 14px; max-height: 46vh; overflow-y: auto; }
+.transcricao .msg { max-width: 86%; font-size: 14px; }
+.transcricao .msg .meta { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 6px; }
+.transcricao .msg .meta .chip { font-size: 10.5px; }
+.lista-chamados { margin: 0; padding-left: 18px; display: grid; gap: 6px; }
+.ver-conversa { display: inline-block; margin-top: 8px; font-size: 13px; color: var(--blue); }

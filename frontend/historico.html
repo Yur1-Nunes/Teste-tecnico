@@ -15,7 +15,7 @@
       <div class="page-head">
         <div>
           <h1>Histórico de atendimentos</h1>
-          <p id="contagem">Registro estruturado de todas as mensagens (SQLite).</p>
+          <p id="contagem">Uma linha por protocolo, com a conversa completa dentro.</p>
         </div>
         <div style="display:flex;gap:8px">
           <button class="btn" onclick="carregarHistorico()">↻ Atualizar</button>
@@ -47,7 +47,7 @@
 
       <section class="card table-wrap" style="padding:0">
         <table>
-          <thead><tr><th>Protocolo</th><th>Quando</th><th>Cliente</th><th>Mensagem</th><th>Categoria</th><th>Urgência</th><th>Situação</th></tr></thead>
+          <thead><tr><th>Protocolo</th><th>Última atividade</th><th>Cliente</th><th>Última mensagem</th><th>Categoria</th><th>Urgência</th><th>Situação</th></tr></thead>
           <tbody id="tabela"></tbody>
         </table>
       </section>
@@ -57,10 +57,12 @@
   <div class="modal" id="modal" onclick="if (event.target === this) this.classList.remove('open')">
     <div class="card">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
-        <h3 style="margin:0">Detalhe do atendimento</h3>
+        <h3 style="margin:0">Conversa completa</h3>
         <button class="btn" onclick="document.getElementById('modal').classList.remove('open')">Fechar</button>
       </div>
       <dl id="detalhe"></dl>
+      <h4 class="titulo-transcricao">Mensagens</h4>
+      <div class="transcricao" id="transcricao"></div>
     </div>
   </div>
   <script src="js/admin.js"></script>

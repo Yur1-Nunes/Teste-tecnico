@@ -85,13 +85,18 @@ async function carregarDashboard() {
   barras("#gStatus", m.por_status);
   barras("#gMotivo", m.por_motivo);
   barras("#gSetor", m.por_setor);
-  const recentes = (await api("/api/atendimentos")).slice(0, 6);
+  const recentes = (await api("/api/conversas")).slice(0, 6);
   $("#recentes").innerHTML = recentes.length
-    ? recentes.map((a) => `<tr onclick="location.href='historico.html'"><td>${dataHora(a.criado_em)}</td><td>${esc(a.cliente_nome || "—")}</td>
-        <td><div class="clip">${esc(a.mensagem)}</div></td><td><span class="chip ${a.urgencia}">${rot(a.urgencia)}</span></td>
-        <td><span class="chip st-${a.status}">${rot(a.status)}</span></td></tr>`).join("")
-    : '<tr><td colspan="5" class="empty">Nenhum atendimento ainda.</td></tr>';
+    ? recentes.map((c) => `<tr onclick="location.href='historico.html#${esc(c.protocolo || "")}'">
+        <td>${dataHora(c.ultima_atividade)}</td><td><b>${esc(c.protocolo || "—")}</b></td>
+        <td>${esc(c.cliente_nome || "—")}</td>
+        <td><div class="clip">${esc(c.ultima_mensagem)}</div>${qtdMensagens(c)}</td>
+        <td><span class="chip ${c.urgencia}">${rot(c.urgencia)}</span></td>
+        <td><span class="chip st-${c.status}">${rot(c.status)}</span></td></tr>`).join("")
+    : '<tr><td colspan="6" class="empty">Nenhuma conversa ainda.</td></tr>';
 }
+const qtdMensagens = (c) =>
+  `<small style="color:var(--muted)">${c.qtd_mensagens} mensage${c.qtd_mensagens === 1 ? "m" : "ns"} na conversa</small>`;
 
 // ------------------------------------------------------------ tickets
 let filtroTicket = "pendentes";
@@ -122,6 +127,7 @@ function cardTicket(t) {
     </div>
     <blockquote>“${esc(t.mensagem)}”</blockquote>
     <pre>${esc(t.resumo)}</pre>
+    ${t.protocolo ? `<a class="ver-conversa" href="historico.html#${esc(t.protocolo)}">Ver conversa completa →</a>` : ""}
     ${t.resposta_sugerida ? `<details><summary>Trecho da base de conhecimento relacionado (apoio ao atendente)</summary><p>${esc(t.resposta_sugerida)}</p></details>` : ""}
     ${t.resposta_humana ? `<div class="human"><b>Resposta do atendente:</b> ${esc(t.resposta_humana)}</div>` : ""}
     ${done ? "" : `
@@ -145,50 +151,68 @@ async function mudarTicket(id, status) {
   atualizarBadge();
 }
 
-// ------------------------------------------------------------ histórico
+// ------------------------------------------------------------ histórico (uma linha por protocolo)
 let historico = [];
 async function carregarHistorico() {
-  historico = await api("/api/atendimentos");
+  historico = await api("/api/conversas");
   renderHistorico();
+  const alvo = decodeURIComponent(location.hash.slice(1));  // historico.html#123456 abre a conversa
+  if (alvo && historico.some((c) => c.protocolo === alvo)) abrirConversa(alvo);
 }
 function renderHistorico() {
   const q = $("#busca").value.toLowerCase();
   const cat = $("#fCategoria").value;
   const st = $("#fStatus").value;
+  const texto = (c) => [c.protocolo, c.cliente_nome, c.cliente_telefone,
+    ...c.mensagens.flatMap((m) => [m.mensagem, m.resposta])].join(" ").toLowerCase();
   const lista = historico.filter(
-    (a) => (!cat || a.categoria === cat) && (!st || a.status === st) &&
-      (!q || `${a.mensagem} ${a.cliente_nome} ${a.resposta} ${a.protocolo}`.toLowerCase().includes(q))
+    (c) => (!cat || c.mensagens.some((m) => m.categoria === cat)) && (!st || c.status === st) &&
+      (!q || texto(c).includes(q))
   );
-  $("#contagem").textContent = `${lista.length} de ${historico.length} atendimentos`;
+  $("#contagem").textContent = `${lista.length} de ${historico.length} conversas`;
   $("#tabela").innerHTML = lista.length
-    ? lista.map((a) => `<tr onclick="abrirDetalhe(${a.id})">
-        <td>${esc(a.protocolo || "—")}</td><td>${dataHora(a.criado_em)}</td>
-        <td>${esc(a.cliente_nome || "—")}<br><small style="color:var(--muted)">${esc(a.cliente_telefone || "")}</small></td>
-        <td><div class="clip">${esc(a.mensagem)}</div></td>
-        <td>${rot(a.categoria)}</td>
-        <td><span class="chip ${a.urgencia}">${rot(a.urgencia)}</span></td>
-        <td><span class="chip st-${a.status}">${rot(a.status)}</span></td></tr>`).join("")
-    : '<tr><td colspan="7" class="empty">Nenhum atendimento encontrado.</td></tr>';
+    ? lista.map((c) => `<tr onclick="abrirConversa('${esc(c.protocolo || "")}')">
+        <td><b>${esc(c.protocolo || "—")}</b></td><td>${dataHora(c.ultima_atividade)}</td>
+        <td>${esc(c.cliente_nome || "—")}<br><small style="color:var(--muted)">${esc(c.cliente_telefone || "")}</small></td>
+        <td><div class="clip">${esc(c.ultima_mensagem)}</div>${qtdMensagens(c)}</td>
+        <td>${rot(c.categoria)}</td>
+        <td><span class="chip ${c.urgencia}">${rot(c.urgencia)}</span></td>
+        <td><span class="chip st-${c.status}">${rot(c.status)}</span></td></tr>`).join("")
+    : '<tr><td colspan="7" class="empty">Nenhuma conversa encontrada.</td></tr>';
 }
-function abrirDetalhe(id) {
-  const a = historico.find((x) => x.id === id);
+function abrirConversa(protocolo) {
+  const c = historico.find((x) => x.protocolo === protocolo);
+  if (!c) return;
+  const hora = (iso) => new Date(iso).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+  // sem quebras de linha dentro dos balões (o .msg usa white-space: pre-wrap)
+  const transcricao = c.mensagens.map((m) =>
+    `<div class="msg out">${esc(m.mensagem)}<time>${hora(m.criado_em)}</time></div>` +
+    `<div class="msg in">${esc(m.resposta || "—")}<div class="meta">` +
+    `<span class="chip">${rot(m.categoria)}</span><span class="chip ${m.urgencia}">${rot(m.urgencia)}</span>` +
+    `<span class="chip st-${m.status}">${rot(m.status)}</span>` +
+    (m.fontes.length ? `<span class="chip">FAQ ${esc(m.fontes.join(", "))}</span>` : "") +
+    `<span class="chip">${esc(m.motor)}</span></div><time>${hora(m.criado_em)}</time></div>`).join("");
+  const chamados = c.tickets.length
+    ? c.tickets.map((t) => `<li><span class="chip ${t.prioridade}">${rot(t.prioridade)}</span>
+        ${t.tipo === "oportunidade" ? "💼 Oportunidade" : "Chamado"} → <b>${rot(t.setor)}</b> · ${esc(t.motivo)}
+        · <span class="chip st-${t.status === "resolvido" ? "resolvido_humano" : "transbordo_humano"}">${rot(t.status)}</span>
+        ${t.resposta_humana ? `<br><small><b>Atendente:</b> ${esc(t.resposta_humana)}</small>` : ""}</li>`).join("")
+    : "<li>Nenhum — resolvida pelo assistente.</li>";
   $("#detalhe").innerHTML = `
-    <dt>Protocolo</dt><dd>${esc(a.protocolo || "—")} · ${dataHora(a.criado_em)} · ${esc(a.canal)}</dd>
-    <dt>Cliente</dt><dd>${esc(a.cliente_nome || "—")} · ${esc(a.cliente_telefone || "—")}</dd>
-    <dt>Mensagem</dt><dd>${esc(a.mensagem)}</dd>
-    <dt>Categoria</dt><dd>${rot(a.categoria)}</dd>
-    <dt>Urgência</dt><dd><span class="chip ${a.urgencia}">${rot(a.urgencia)}</span></dd>
-    <dt>Sentimento</dt><dd>${rot(a.sentimento)}</dd>
-    <dt>Situação</dt><dd><span class="chip st-${a.status}">${rot(a.status)}</span></dd>
-    ${a.motivo_transbordo ? `<dt>Motivo transbordo</dt><dd>${esc(a.motivo_transbordo)}</dd>` : ""}
-    <dt>Resposta</dt><dd>${esc(a.resposta || "—")}</dd>
-    <dt>Fontes (base)</dt><dd>${a.fontes.length ? a.fontes.join(", ") : "—"}</dd>
-    <dt>Motor / tempo</dt><dd>${esc(a.motor)} · ${a.tempo_ms} ms</dd>`;
+    <dt>Protocolo</dt><dd><b>${esc(c.protocolo || "—")}</b> · ${esc(c.canal)}</dd>
+    <dt>Cliente</dt><dd>${esc(c.cliente_nome || "—")} · ${esc(c.cliente_telefone || "—")}</dd>
+    <dt>Período</dt><dd>${dataHora(c.inicio)} → ${dataHora(c.ultima_atividade)} · ${c.qtd_mensagens} mensagens</dd>
+    <dt>Situação</dt><dd><span class="chip st-${c.status}">${rot(c.status)}</span>
+      <span class="chip ${c.urgencia}">urgência ${rot(c.urgencia)}</span></dd>
+    <dt>Chamados</dt><dd><ul class="lista-chamados">${chamados}</ul></dd>`;
+  $("#transcricao").innerHTML = transcricao;
   $("#modal").classList.add("open");
+  $("#transcricao").scrollTop = $("#transcricao").scrollHeight;
 }
-function exportarCSV() {
+async function exportarCSV() {
+  const mensagens = await api("/api/atendimentos");  // CSV detalhado: uma linha por mensagem, com o protocolo
   const cols = ["protocolo", "id", "criado_em", "canal", "cliente_nome", "cliente_telefone", "mensagem", "categoria", "urgencia", "sentimento", "status", "motivo_transbordo", "resposta"];
-  const csv = [cols.join(";"), ...historico.map((a) => cols.map((c) => `"${String(a[c] ?? "").replace(/"/g, '""')}"`).join(";"))].join("\n");
+  const csv = [cols.join(";"), ...mensagens.map((a) => cols.map((c) => `"${String(a[c] ?? "").replace(/"/g, '""')}"`).join(";"))].join("\n");
   const link = document.createElement("a");
   link.href = URL.createObjectURL(new Blob(["﻿" + csv], { type: "text/csv" }));
   link.download = "atendimentos.csv";

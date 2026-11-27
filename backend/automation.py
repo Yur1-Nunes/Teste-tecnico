@@ -106,7 +106,8 @@ TERMOS_IRRITACAO = ["absurdo", "pessimo", "pessima", "ridiculo", "vergonha", "li
                     "sem solucao", "nao sabem trabalhar", "perdendo dinheiro", "varias vezes", "de novo esse",
                     "cansado de esperar", "cansada de esperar", "registrar uma reclamacao", "fazer uma reclamacao",
                     "quero reclamar", "abrir uma reclamacao", "se voces nao resolverem", "se nao resolverem",
-                    "decepcionado", "decepcionada", "frustrado", "frustrada"]
+                    "decepcionado", "decepcionada", "frustrado", "frustrada",
+                    "porra", "merda", "caralho", "droga", "que saco", "inferno", "bosta"]
 RE_SAUDACAO = re.compile(r"(oi+e?|ola|opa|e ai|eai|bom dia|boa tarde|boa noite|hello|hey)"
                          r"(,? (tudo bem|tudo bom|td bem|como vai))?|tudo bem|tudo bom")
 TERMOS_FORA_ESCOPO = ["previsao do tempo", "futebol", "receita de", "piada", "capital da", "filme",
