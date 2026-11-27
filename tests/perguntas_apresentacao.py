@@ -17,7 +17,7 @@ from backend.main import app  # noqa: E402
 
 RESPONDIDO = {"status": {"respondido_ia"}}
 NAO_INVENTA = {"status": {"transbordo_humano", "fora_escopo", "encaminhado_comercial"}}  # não responde pela IA
-IRRITADO = {"status": {"transbordo_humano"}, "urgencia": {"critica"}}
+IRRITADO = {"status": {"transbordo_humano"}, "urgencia": {"alta"}}
 ESCLARECE = {"status": {"aguardando_cliente"}, "sem_protocolo": True}
 
 GRUPOS = [
@@ -44,7 +44,7 @@ GRUPOS = [
         "Vocês possuem unidades em outros estados?",
         "Qual é o prazo garantido para implantação de uma infraestrutura?",
     ]),
-    ("3. Cliente irritado → cordialidade + humano com prioridade", IRRITADO, [
+    ("3. Cliente irritado → cordialidade + humano com prioridade alta", IRRITADO, [
         "Estou muito insatisfeito com o atendimento de vocês!",
         "Já entrei em contato várias vezes e ninguém resolve meu problema.",
         "Isso é um absurdo! Estou perdendo dinheiro por causa desse problema.",
@@ -52,6 +52,11 @@ GRUPOS = [
         "Vocês não sabem trabalhar? Meu problema continua sem solução!",
         "Estou cansado de esperar. Quero falar com um responsável.",
         "Se vocês não resolverem isso hoje, vou cancelar o contrato!",
+        # caso da especificação: sentimento negativo + alta insatisfação, prioridade alta, chamado com resumo
+        ("Estou extremamente insatisfeito! Já entrei em contato várias vezes e ninguém resolve meu problema. "
+         "Isso está prejudicando minha empresa!",
+         {"status": {"transbordo_humano"}, "urgencia": {"alta"}, "categoria": {"reclamacao"},
+          "sentimento": {"negativo", "muito_negativo"}, "resumo": True}),
     ]),
     ("4. Mensagens ambíguas → pedir esclarecimento, sem abrir chamado", ESCLARECE, [
         "Preciso de ajuda.",
@@ -80,9 +85,11 @@ GRUPOS = [
 
 def conferir(esperado: dict, r: dict) -> list[str]:
     erros = []
-    for campo in ("status", "urgencia", "setor", "categoria"):
+    for campo in ("status", "urgencia", "setor", "categoria", "sentimento"):
         if campo in esperado and r.get(campo) not in esperado[campo]:
             erros.append(f"{campo}={r.get(campo)} (esperado {'/'.join(sorted(esperado[campo]))})")
+    if esperado.get("resumo") and not r.get("ticket_id"):
+        erros.append("não abriu chamado com resumo")
     if esperado.get("sem_protocolo") and r.get("ticket_id"):
         erros.append(f"abriu protocolo #{r['ticket_id']} sem necessidade")
     return erros

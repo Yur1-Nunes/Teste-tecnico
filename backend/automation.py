@@ -475,11 +475,11 @@ DESTINOS = {
                  "Entendi{nome}. Alterações e dúvidas sobre cláusulas de contrato são tratadas pela nossa equipe "
                  "comercial, então vou te transferir para um dos nossos atendentes (protocolo {t})."),
     # cliente insatisfeito = risco de perder o cliente → prioridade crítica (topo da fila)
-    "cliente_insatisfeito": ("atendimento", "chamado", "critica", "Alta insatisfação do cliente",
+    "cliente_insatisfeito": ("atendimento", "chamado", "alta", "Alta insatisfação do cliente",
                              "Sinto muito{nome}, entendo sua frustração. Vou te transferir agora para um responsável "
                              "da nossa equipe, com prioridade (protocolo {t}). Enquanto isso, pode me contar o que "
                              "aconteceu?"),
-    "escalonamento": ("atendimento", "chamado", "critica", "Cliente pediu um responsável",
+    "escalonamento": ("atendimento", "chamado", "alta", "Cliente pediu um responsável",
                       "Claro{nome}, entendo. Vou te transferir agora para um responsável da nossa equipe, com "
                       "prioridade (protocolo {t}). Pode me contar o que aconteceu, para ele já chegar sabendo do "
                       "seu caso?"),
@@ -504,6 +504,10 @@ DESTINOS = {
                         "(protocolo {t})."),
 }
 SETOR_POR_CATEGORIA = {"duvida_comercial": "comercial", "suporte_tecnico": "suporte"}
+# Prioridade definida pela política da empresa: a urgência sugerida pela IA não sobe esses casos.
+# (Crítica fica reservada a risco jurídico e a problema técnico que para a empresa.)
+PRIORIDADE_FIXA = {"cliente_insatisfeito", "escalonamento", "cancelamento_reembolso", "financeiro", "contrato",
+                   "pedido_humano", "pedido_tecnico", "negociacao", "orcamento", "agendamento", "compromisso"}
 ORDEM_URGENCIA = {u: i for i, u in enumerate(URGENCIAS)}
 
 # ------------------------------------------------------- mensagens conversacionais (IA + fatos fixos)
@@ -863,19 +867,21 @@ def processar_mensagem(texto: str, nome: str | None = None, telefone: str | None
         setor = setor or SETOR_POR_CATEGORIA.get(resultado["categoria"], "atendimento")
         if prioridade is None:
             prioridade = resultado["urgencia"]
-        elif ORDEM_URGENCIA[resultado["urgencia"]] > ORDEM_URGENCIA[prioridade] and tipo == "chamado":
+        elif (motivo not in PRIORIDADE_FIXA and tipo == "chamado"
+              and ORDEM_URGENCIA[resultado["urgencia"]] > ORDEM_URGENCIA[prioridade]):
             prioridade = resultado["urgencia"]  # nunca rebaixa uma urgência maior
         if motivo == "cancelamento_reembolso" and _tem(n, TERMOS_IRRITACAO):
-            prioridade = "critica"  # ameaça de cancelar + irritação = alto risco de perder o cliente
+            # ameaça de cancelar com insatisfação: mensagem de retenção (prioridade alta, como na política)
             msg, chave_msg = MSG_RETENCAO, "retencao"
-            etapa("Prioridade", "Cancelamento com insatisfação → prioridade crítica (retenção)", "regra")
+            etapa("Retenção", "Cancelamento com insatisfação → mensagem de retenção", "regra")
         resultado.update(urgencia=prioridade, setor=setor, tipo=tipo, motivo_transbordo=motivo,
                          status="encaminhado_comercial" if tipo == "oportunidade" else "transbordo_humano")
         resumo = (f"Cliente: {nome or 'não informado'} ({telefone or 's/ telefone'})\n"
                   f"Pedido: {cls.get('resumo') or texto[:160]}\n"
-                  f"Categoria: {resultado['categoria']} | Urgência: {prioridade} | Sentimento: {resultado['sentimento']}\n"
+                  f"Categoria: {resultado['categoria']} | Prioridade: {prioridade} | Sentimento: {resultado['sentimento']}\n"
                   f"Destino: {setor} ({'oportunidade comercial' if tipo == 'oportunidade' else 'chamado'})\n"
-                  f"Motivo: {rotulo}")
+                  f"Motivo: {rotulo}\n"
+                  f"Por que foi encaminhado: {porque or 'não coberto pelo FAQ / baixa confiança'}")
         if historico:  # o atendente vê a conversa toda, não só a última mensagem
             resumo += "\nConversa até aqui: " + " | ".join(h["mensagem"] for h in historico)
         if cls.get("dados_faltantes"):

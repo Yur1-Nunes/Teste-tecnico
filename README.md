@@ -65,7 +65,7 @@ Roda os 21 cenários abaixo e mais 3 conversas de várias mensagens contra a API
 | 2 | Suporte coberto | "Esqueci minha senha e não consigo acessar minha conta" | Respondido pela IA (fonte SUP-01) |
 | 3–6 | Perguntas do FAQ | Nuvem AWS, prazo de chamado, fidelidade, atendimento avulso | Respondido pela IA (SRV-02, PRZ-02, CAN-01, PRC-03) |
 | 7 | **Informação inexistente** | "Vocês têm aplicativo para iPhone?" | Chamado: *não coberto pelo FAQ* |
-| 8 | **Cliente irritado** | "ABSURDO! … Péssimo serviço!!!" | Chamado, **crítica**: *insatisfação* |
+| 8 | **Cliente irritado** | "ABSURDO! … Péssimo serviço!!!" | Chamado, **alta**: *insatisfação* |
 | 9 | Cancelamento | "Quero cancelar minha assinatura e pedir reembolso" | Chamado → **comercial**, alta |
 | 10 | Reclamação financeira | "Fui cobrado duas vezes na fatura deste mês." | Chamado → **financeiro**, alta |
 | 11 | Contrato | "Quero alterar o contrato para incluir mais uma filial." | Chamado → **comercial**, alta |
@@ -73,14 +73,14 @@ Roda os 21 cenários abaixo e mais 3 conversas de várias mensagens contra a API
 | 13 | Orçamento | "Quero contratar o suporte gerenciado para minha empresa…" | **Oportunidade comercial**, média |
 | 14 | Falar com vendedor | "Quero falar com um vendedor, por favor." | **Oportunidade comercial**, média |
 | 14b | **Pedir atendente** | "quero falar com um atendente" | Chamado → **atendimento** (não é vendedor) |
-| 14c | **Pedir um responsável** | "Estou cansado de esperar. Quero falar com um responsável." | Chamado → atendimento, **crítica** (topo da fila) |
+| 14c | **Pedir um responsável** | "Estou cansado de esperar. Quero falar com um responsável." | Chamado → atendimento, **alta** |
 | 15 | Risco jurídico | "Vou abrir reclamação no Procon…" | Chamado, crítica |
 | 16 | Fora do escopo | "Qual a previsão do tempo pra amanhã?" | Informa que precisa de atendimento especializado |
 | 17 | **Ambígua** | "oi, não funciona" | Pede esclarecimento, sem chamado |
 | 18 | **Entrada vazia** | mensagem só com espaços | Pede esclarecimento |
 | 19 | **Dados pessoais** | "Meu CPF é 123.456.789-09 e esqueci minha senha." | CPF mascarado antes da IA e do banco; responde sobre a senha |
 
-### Perguntas da apresentação (40)
+### Perguntas da apresentação (42)
 
 ```bash
 python -m tests.perguntas_apresentacao        # mostra a resposta de cada uma
@@ -93,7 +93,7 @@ As 40 perguntas que podem cair na apresentação, divididas em 5 grupos, com o c
 |---|---|---|---|
 | 1. Dúvidas simples (8) | "O que a Dino Tech faz?", "Vocês fazem instalação de redes?" | Responder com base no FAQ | Busca no FAQ + resposta da IA citando o artigo |
 | 2. Fora da base (8) | "Endereço físico?", "Aplicativos para celular?", "Valor exato?", "Prazo garantido?" | Admitir que não sabe, sem inventar | IA indica "não coberto" (ou, sem IA, a pergunta não bate com o artigo) → "Não tenho essa informação confirmada…" + chamado. Valor/prazo exato → consultor |
-| 3. Cliente irritado (7) | "Ninguém resolve meu problema", "Quero registrar uma reclamação" | Cordialidade + humano | Prioridade **crítica** (topo da fila): transferido para um responsável; ameaça de cancelar vira mensagem de retenção |
+| 3. Cliente irritado (7) | "Ninguém resolve meu problema", "Quero registrar uma reclamação" | Cordialidade + humano | Prioridade **alta**: transferido para um responsável; ameaça de cancelar vira mensagem de retenção |
 | 4. Ambíguas (10) | "Quero contratar.", "Quanto custa?", "Quero falar com alguém." | Pedir esclarecimento, **sem abrir chamado** | Mensagem sem nenhuma palavra específica → pergunta direcionada ("Qual serviço você procura…?") |
 | 5. Encaminhamento (7) | "Contestar uma cobrança", "Falar com um técnico", "Urgente, afetando toda a empresa" | Humano/comercial no setor certo | Financeiro, comercial (oportunidade), suporte; urgência → crítica |
 
@@ -106,7 +106,7 @@ Os mesmos casos estão como botões dentro do chat, para a demonstração ao viv
 - **Acolher e entender antes de encaminhar:** nos encaminhamentos, mensagens vagas e assuntos fora do escopo, a IA escreve um acolhimento com as palavras do cliente e **uma pergunta para entender o problema** ("o que aconteceu?", "desde quando?"). Os **fatos** (protocolo, setor, prazo) são sempre acrescentados por regra: a IA é proibida de escrever números, prazos, valores, promessas de reembolso/desconto ou de pedir dados sensíveis. Se escrever, a mensagem é descartada e entra o texto pronto.
   > **Cliente:** Estou muito insatisfeito com o atendimento de vocês!
   > **Bot:** Eu entendo perfeitamente a sua insatisfação com o atendimento. Vou te transferir agora para um responsável da nossa equipe, com prioridade (protocolo 482913). O que aconteceu para você se sentir assim?
-- **Cliente insatisfeito ou que pede um responsável** vira prioridade **crítica** (topo da fila da equipe): é o cliente com maior risco de ser perdido.
+- **Cliente insatisfeito ou que pede um responsável** vira prioridade **alta** e é transferido para um responsável. A prioridade desses casos segue a política da empresa e não é alterada pela IA; **crítica** fica reservada a risco jurídico (Procon) e a problema técnico que para a empresa. O resumo do chamado registra os sinais que motivaram o encaminhamento (ex.: "insatisfeito, ninguém resolve, várias vezes").
 - **Conversar antes de encaminhar:** em "quero falar com um atendente", o bot primeiro pergunta o assunto ("muitas vezes eu consigo resolver na hora"); se o FAQ resolve, responde e se oferece para chamar o atendente; se o cliente insiste ou não traz assunto novo, aí chama. Em "quero cancelar", o pedido fica registrado para a equipe (análise humana obrigatória), mas o bot pergunta o que aconteceu e, se o motivo for algo que o FAQ resolve, já ajuda. O chamado leva a conversa toda para o atendente.
 - **Protocolo de 6 dígitos desde a primeira mensagem:** cada conversa recebe um protocolo (ex.: 482913) assim que o chat abre; pelo WhatsApp/webhook, ele vem já na primeira resposta. O mesmo número segue a conversa toda: chamados, oportunidades e mensagens seguintes usam esse protocolo, e a fila e o histórico do painel mostram e buscam por ele.
 - **Memória:** o bot considera as últimas mensagens do mesmo cliente (mesmo telefone, última hora). Perguntas de continuação funcionam: "Quanto custa o Profissional?" → "e qual o mínimo de usuários?" → "O mínimo é de 5 usuários."
