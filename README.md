@@ -34,6 +34,8 @@ uvicorn backend.main:app --reload
 Abra **http://localhost:8000**.
 
 > A conta gratuita do Gemini permite **15 requisições por minuto** (cada mensagem usa até 2). Acima disso, ou sem chave, **o sistema continua funcionando** em modo *regras* (modo de reserva determinístico). Na apresentação isso é uma garantia: queda da API de IA não derruba o atendimento.
+>
+> Para desligar a IA sem apagar a chave, use `IA_ATIVA=false` no `.env` (e `true` para religar); reinicie o servidor depois de mudar.
 
 ### As 4 telas
 
