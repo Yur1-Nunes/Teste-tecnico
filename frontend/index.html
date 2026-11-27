@@ -57,17 +57,14 @@
     <div class="chat-head">
       <img class="avatar" src="img/logo.png" alt="" />
       <div class="grow"><b>Dino Tech</b><small><i class="dot"></i>Assistente virtual</small></div>
-      <label class="trace-toggle" title="Mostrar as etapas de IA e de regra de cada resposta">
-        <input type="checkbox" id="chkTrace" /> bastidores
-      </label>
       <button id="btnClose" title="Fechar">
         <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
       </button>
     </div>
     <div class="sim-bar">
-      <label>Cliente</label><input id="nome" placeholder="Nome do cliente" />
-      <input id="telefone" placeholder="Telefone" />
-      <button type="button" id="btnNovoCliente" class="novo-cliente" title="Sortear outro cliente (começa uma conversa nova)">↻</button>
+      <label>Cliente</label><input id="nome" placeholder="Seu nome" autocomplete="name" />
+      <input id="telefone" placeholder="Telefone (opcional)" autocomplete="tel" />
+      <button type="button" id="btnNovoCliente" class="novo-cliente" title="Nova conversa (limpa as mensagens e começa do zero)">↻</button>
     </div>
     <div class="chat-body" id="chatBody">
       <div class="msg in">Olá! 👋 Sou o assistente virtual da Dino Tech. Como posso ajudar?<time>agora</time></div>

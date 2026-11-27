@@ -41,7 +41,7 @@ Abra **http://localhost:8000**.
 
 | Tela | URL | O que mostra |
 |---|---|---|
-| 1. Site + chat | `/index.html` (`#chat` abre o chat direto) | Página da empresa com o balão do WhatsApp. O chat tem botões com os casos de teste e um 👁 que mostra os "bastidores" (cada etapa marcada como **IA** ou **REGRA**). |
+| 1. Site + chat | `/index.html` (`#chat` abre o chat direto) | Página da empresa com o balão do WhatsApp. O cliente informa o próprio nome (e, opcionalmente, o telefone); ↻ começa uma conversa nova. O chat tem botões com os casos de teste. Abrindo `/index.html#chat-trace`, cada resposta mostra os bastidores (etapas marcadas como **IA** ou **REGRA**). |
 | 2. Painel | `/dashboard.html` | Total, taxa de automação, transbordos, chamados pendentes, tempo médio e gráficos por categoria, urgência, situação e motivo. |
 | 3. Fila de chamados | `/tickets.html` | Casos que a IA **não** respondeu, ordenados por prioridade, com resumo estruturado. O atendente assume, responde e resolve. |
 | 4. Histórico | `/historico.html` | Todos os atendimentos com busca, filtros, detalhe e exportação CSV. |

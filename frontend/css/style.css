@@ -98,8 +98,6 @@ body.chat-open .chat { transform: none; opacity: 1; pointer-events: auto; }
 .chat-head .dot { width: 8px; height: 8px; border-radius: 50%; background: #22c55e; display: inline-block; }
 .chat-head .grow { flex: 1; }
 .chat-head button { background: none; border: none; color: #fff; opacity: .85; padding: 4px; }
-.trace-toggle { display: flex; align-items: center; gap: 6px; font-size: 13px; cursor: pointer; white-space: nowrap; }
-.trace-toggle input { width: 15px; height: 15px; accent-color: #fff; margin: 0; cursor: pointer; }
 .sim-bar { background: #fff; padding: 8px 12px; display: flex; gap: 6px; border-bottom: 1px solid var(--border); font-size: 12px; align-items: center; }
 .sim-bar input { flex: 1; min-width: 0; border: 1px solid var(--border); border-radius: 8px; padding: 5px 8px; font: inherit; color: var(--muted); }
 .sim-bar label { display: flex; gap: 4px; align-items: center; color: var(--muted); white-space: nowrap; }

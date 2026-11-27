@@ -73,7 +73,13 @@ async function enviar(texto) {
     const res = await fetch("/api/mensagens", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ mensagem: texto, nome: $("#nome").value, telefone: $("#telefone").value, canal: "whatsapp" }),
+      body: JSON.stringify({
+        mensagem: texto,
+        nome: $("#nome").value.trim() || null,
+        // sem telefone, usa um identificador da sessão para o bot lembrar da conversa
+        telefone: $("#telefone").value.trim() || sessao,
+        canal: "whatsapp",
+      }),
     });
     if (!res.ok) throw new Error(res.status);
     respostaBot(await res.json());
@@ -105,28 +111,20 @@ const toggle = () => {
 };
 $("#fab").onclick = toggle;
 $("#btnClose").onclick = toggle;
-$("#chkTrace").onchange = (e) => document.body.classList.toggle("show-trace", e.target.checked);
-
-// Atalhos para a apresentação: index.html#chat abre o chat; #chat-trace já mostra os bastidores.
+// Atalhos para a apresentação: index.html#chat abre o chat; #chat-trace também mostra as etapas
+// (IA x regra) de cada resposta. Não há botão visível para isso: é só para a demonstração.
 if (location.hash.startsWith("#chat")) toggle();
-if (location.hash === "#chat-trace") {
-  $("#chkTrace").checked = true;
-  document.body.classList.add("show-trace");
-}
+if (location.hash === "#chat-trace") document.body.classList.add("show-trace");
 // roda do mouse rola a fileira de casos de teste na horizontal
 $("#quick").addEventListener("wheel", (e) => { if (e.deltaY) { e.preventDefault(); e.currentTarget.scrollLeft += e.deltaY; } }, { passive: false });
 
-// Cliente simulado: a cada visita sorteia um nome e telefone fictícios (telefone novo = conversa nova).
-const NOMES = ["Ana Ribeiro", "Bruno Carvalho", "Camila Duarte", "Diego Martins", "Eduarda Lima", "Felipe Rocha",
-  "Gabriela Nunes", "Henrique Alves", "Isabela Costa", "João Pereira", "Larissa Mendes", "Lucas Ferreira",
-  "Marina Teixeira", "Otávio Barros", "Patrícia Gomes", "Rafael Moreira", "Sofia Cardoso", "Thiago Azevedo"];
-function novoCliente() {
-  const nome = NOMES[Math.floor(Math.random() * NOMES.length)];
-  const ddd = [11, 19, 21, 31, 41, 51, 61, 71][Math.floor(Math.random() * 8)];
-  const num = () => String(Math.floor(Math.random() * 10000)).padStart(4, "0");
-  $("#nome").value = nome;
-  $("#telefone").value = `+55 ${ddd} 9${num()}-${num()}`;
+// Nome e telefone ficam em branco para a pessoa preencher. Sem telefone, cada conversa ganha um
+// identificador próprio (o bot lembra das mensagens anteriores e mantém um protocolo por assunto).
+const novaSessao = () => `web-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+let sessao = novaSessao();
+function novaConversa() {
+  sessao = novaSessao();
   body.querySelectorAll(".msg:not(:first-child), .typing").forEach((el) => el.remove());
+  $("#texto").focus();
 }
-$("#btnNovoCliente").onclick = novoCliente;
-novoCliente();
+$("#btnNovoCliente").onclick = novaConversa;
