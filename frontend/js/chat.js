@@ -97,6 +97,7 @@ async function enviar(texto) {
 $("#form").addEventListener("submit", (e) => {
   e.preventDefault();
   const t = $("#texto").value;
+  if (!t.trim()) return; // não envia mensagem vazia (ex.: Enter sem querer)
   $("#texto").value = "";
   enviar(t);
 });

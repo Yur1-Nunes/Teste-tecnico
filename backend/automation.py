@@ -425,8 +425,10 @@ def redigir_resposta(texto: str, nome: str | None, artigos: list[dict],
         # o artigo é de um assunto parecido, mas não responde ao que foi perguntado (ex.: "aplicativos para celular")
         return {"coberto": False, "confianca": 0.0, "resposta": "", "fontes": []}, "regras"
     saud = "" if historico else (f"Olá, {nome.split()[0]}! " if nome else "Olá! ")
+    # pergunta igual à do FAQ (ex.: escolha num menu) → artigo inteiro; senão, só o trecho que responde
+    igual = normalizar(texto).strip(" ?.!") == normalizar(a["pergunta"]).strip(" ?.!")
     return {"coberto": True, "confianca": 1.0,
-            "resposta": f"{saud}{trecho_relevante(texto, a['conteudo'])}{FECHO}",
+            "resposta": f"{saud}{a['conteudo'] if igual else trecho_relevante(texto, a['conteudo'])}{FECHO}",
             "fontes": [a["id"]]}, "regras"
 
 
@@ -486,23 +488,43 @@ RESPOSTA_MENU = {
     "financeiro": ("Certo{nome}! Sobre pagamentos e contratos, posso te ajudar com formas de pagamento, nota fiscal "
                    "e fatura, pagamento em atraso, fidelidade ou cancelamento. O que você precisa?"),
 }
-OPCOES_MENU = [  # (opção, padrão aceito como resposta)
+OPCOES_MENU = [  # menu de assuntos: (opção, padrão aceito como resposta)
     ("suporte", r"(opcao )?(1|um|suporte( tecnico)?|tecnico|problema tecnico)"),
     ("servicos", r"(opcao )?(2|dois|comercial|servicos?|planos?|orcamentos?|vendas|precos?)"),
     ("financeiro", r"(opcao )?(3|tres|financeiro|pagamentos?|contratos?|fatura|cobranca)"),
 ]
+# menu "qual serviço você gostaria de contratar?" → a escolha vira uma pergunta que o FAQ responde
+OPCOES_SERVICO = [
+    ("Quanto custam os planos de suporte?",
+     r"(opcao )?(1|um|suporte( tecnico)?( gerenciado)?|tecnico|help ?desk)"),
+    ("Como funciona o orçamento de projetos?",
+     r"(opcao )?(2|dois|infra(estrutura)?( de ti)?|redes?|servidor(es)?|nuvem|cloud)"),
+    ("Como funciona o orçamento de projetos?",
+     r"(opcao )?(3|tres|desenvolvimento( de sistemas?)?|sistemas?( sob medida)?|software|automacao)"),
+]
+MARCAS_MENU = {"1) suporte tecnico": OPCOES_MENU, "suporte tecnico, comercial ou financeiro": OPCOES_MENU,
+               "gostaria de contratar: suporte tecnico": OPCOES_SERVICO}
 
 
 def escolha_de_menu(texto: str, historico: list[dict]) -> str | None:
-    """Se a última mensagem do bot ofereceu o menu de assuntos, interpreta a resposta curta do cliente."""
-    if not historico or not texto:
+    """Se o bot acabou de oferecer um menu, interpreta a resposta curta do cliente (número ou palavra).
+    Pula respostas de 'não entendi' e mensagens vazias, para não perder o menu que estava aberto."""
+    if not historico or not texto or not texto.strip():
         return None
-    ultima = normalizar(historico[-1]["resposta"] or "")
-    if "1) suporte tecnico" not in ultima and "suporte tecnico, comercial ou financeiro" not in ultima:
+    opcoes = None
+    for h in reversed(historico[-3:]):
+        resposta = normalizar(h["resposta"] or "")
+        opcoes = next((o for marca, o in MARCAS_MENU.items() if marca in resposta), None)
+        if opcoes or not (resposta.startswith(("nao entendi", "sua mensagem chegou vazia"))
+                          or h["mensagem"] in ("(vazia)", "")):
+            break
+    if not opcoes:
         return None
     n = re.sub(r"[^\w ]", " ", normalizar(texto)).strip()
-    n = re.sub(r"^(a |o |e |eh |quero |seria |prefiro )", "", re.sub(r"\s+", " ", n))
-    for opcao, padrao in OPCOES_MENU:
+    n = re.sub(r"\s+", " ", n)
+    n = re.sub(r"^(a |o |e |eh |quero |queria |seria |prefiro |pode ser |gostaria de )+", "", n)
+    n = re.sub(r"( mesmo| por favor| pf| obrigad[oa])+$", "", n)
+    for opcao, padrao in opcoes:
         if re.fullmatch(padrao, n):
             return opcao
     return None
@@ -803,6 +825,9 @@ def processar_mensagem(texto: str, nome: str | None = None, telefone: str | None
     if opcao == "servicos":
         etapa("Menu", f"Cliente escolheu '{texto}' → serviços, planos e orçamentos", "regra")
         texto = "Quais serviços vocês oferecem?"  # segue o fluxo normal (resposta do FAQ)
+    elif opcao and opcao.endswith("?"):  # escolha no menu de serviços → pergunta equivalente ao FAQ
+        etapa("Menu", f"Cliente escolheu '{texto}' → \"{opcao}\"", "regra")
+        texto = opcao
     elif opcao:
         etapa("Menu", f"Cliente escolheu '{texto}' → {opcao}", "regra")
         resultado = {"categoria": "ambigua", "urgencia": "baixa", "sentimento": "neutro", "fontes": [],
@@ -920,8 +945,13 @@ def processar_mensagem(texto: str, nome: str | None = None, telefone: str | None
                 resultado["resposta"] = " ".join(filter(None, conv))
             else:
                 etapa("Resposta", "Mensagem ambígua → pedido de esclarecimento (sem chamado)", "regra")
-                resultado["resposta"] = (MSG_AMBIGUA.format(nome=vocativo) if not historico else f"Não entendi bem{vocativo}. Pode me "
-                                         "explicar com um pouco mais de detalhe o que você precisa?")
+                if not texto and historico:  # mensagem vazia no meio da conversa (ex.: Enter sem querer)
+                    resultado["resposta"] = (f"Sua mensagem chegou vazia{vocativo}. Pode escrever de novo, por "
+                                             "favor? Se for sobre a pergunta anterior, é só responder a ela.")
+                else:
+                    resultado["resposta"] = (MSG_AMBIGUA.format(nome=vocativo) if not historico else
+                                             f"Não entendi bem{vocativo}. Pode me explicar com um pouco mais de "
+                                             "detalhe o que você precisa?")
     elif cls["categoria"] == "fora_escopo" and produto:
         etapa("Resposta", "Não vendemos equipamentos → explica os serviços da Dino Tech", "regra")
         resultado.update(status="fora_escopo",

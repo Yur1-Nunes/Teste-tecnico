@@ -185,6 +185,19 @@ def rodar() -> bool:
         ok_total &= not erros
         mostrar(f"Menu: '{primeira[:12]}' → {escolha}", r, erros)
 
+    # caso real: menu de serviços + mensagem vazia no meio + "suporte tecnico"
+    tel = "+55 11 92222-0100"
+    enviar("Gostaria de saber quanto custa aquele serviço que vocês fazem.", tel)
+    rv = enviar("", tel)
+    r = enviar("suporte tecnico", tel)
+    erros = []
+    if "vazia" not in rv["resposta"]:
+        erros.append(f"mensagem vazia sem aviso: {rv['resposta'][:60]}")
+    if r["status"] != "respondido_ia" or "PRC-01" not in r["fontes"]:
+        erros.append(f"'suporte tecnico' não foi entendido: {r['status']} {r['resposta'][:60]}")
+    ok_total &= not erros
+    mostrar("Menu de serviços → vazia → escolha", r, erros)
+
     # protocolo de 6 dígitos desde a primeira mensagem
     print("\nProtocolo:")
     import re as _re
