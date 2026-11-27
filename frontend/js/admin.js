@@ -269,19 +269,25 @@ function abrirConversa(protocolo) {
   const transcricao = [...doAssistente, ...aoVivo]
     .sort((a, b) => a.quando.localeCompare(b.quando) || a.ordem - b.ordem)
     .map((x) => x.html).join("");
+  const stChamado = (s) => (s === "resolvido" ? "resolvido_humano" : s === "em_atendimento" ? "em_atendimento_humano"
+    : s === "nao_resolvido" ? "nao_resolvido" : "transbordo_humano");
   const chamados = c.tickets.length
-    ? c.tickets.map((t) => `<li><span class="chip ${t.prioridade}">${rot(t.prioridade)}</span>
-        ${t.tipo === "oportunidade" ? "💼 Oportunidade" : "Chamado"} → <b>${rot(t.setor)}</b> · ${esc(t.motivo)}
-        · <span class="chip st-${t.status === "resolvido" ? "resolvido_humano" : "transbordo_humano"}">${rot(t.status)}</span>
-        ${t.resposta_humana ? `<br><small><b>Atendente:</b> ${esc(t.resposta_humana)}</small>` : ""}</li>`).join("")
-    : "<li>Nenhum — resolvida pelo assistente.</li>";
-  $("#detalhe").innerHTML = `
-    <dt>Protocolo</dt><dd><b>${esc(c.protocolo || "—")}</b> · ${esc(c.canal)}</dd>
-    <dt>Cliente</dt><dd>${esc(c.cliente_nome || "—")} · ${esc(c.cliente_telefone || "—")}</dd>
-    <dt>Período</dt><dd>${dataHora(c.inicio)} → ${dataHora(c.ultima_atividade)} · ${c.qtd_mensagens} mensagens</dd>
-    <dt>Situação</dt><dd><span class="chip st-${c.status}">${rot(c.status)}</span>
-      <span class="chip ${c.urgencia}">urgência ${rot(c.urgencia)}</span></dd>
-    <dt>Chamados</dt><dd><ul class="lista-chamados">${chamados}</ul></dd>`;
+    ? c.tickets.map((t) =>
+        `<li class="chamado-item"><div class="linha">` +
+        `<span class="chip ${t.prioridade}">${rot(t.prioridade)}</span>` +
+        `<span class="chip setor">${t.tipo === "oportunidade" ? "💼 Oportunidade" : "Chamado"} → ${rot(t.setor)}</span>` +
+        `<span class="chip st-${stChamado(t.status)}">${rot(t.status)}${t.responsavel ? " · " + esc(t.responsavel) : ""}</span>` +
+        `</div><div class="motivo">${esc(t.motivo)}</div>` +
+        (t.resposta_humana ? `<div class="obs"><b>Observação:</b> ${esc(t.resposta_humana)}</div>` : "") +
+        `</li>`).join("")
+    : `<li class="chamado-item vazio">Nenhum: resolvida pelo assistente.</li>`;
+  $("#detalhe").innerHTML =
+    `<dt>Protocolo</dt><dd><b>${esc(c.protocolo || "—")}</b> · ${esc(c.canal)}</dd>` +
+    `<dt>Cliente</dt><dd>${esc(c.cliente_nome || "—")}${c.cliente_telefone ? " · " + esc(c.cliente_telefone) : ""}</dd>` +
+    `<dt>Período</dt><dd>${dataHora(c.inicio)} → ${dataHora(c.ultima_atividade)} · ${c.qtd_mensagens} mensagens</dd>` +
+    `<dt>Situação</dt><dd class="chips"><span class="chip st-${c.status}">${rot(c.status)}</span>` +
+    `<span class="chip ${c.urgencia}">urgência ${rot(c.urgencia)}</span></dd>` +
+    `<dt>Chamados</dt><dd><ul class="lista-chamados">${chamados}</ul></dd>`;
   $("#transcricao").innerHTML = transcricao;
   $("#modal").classList.add("open");
   $("#transcricao").scrollTop = $("#transcricao").scrollHeight;
