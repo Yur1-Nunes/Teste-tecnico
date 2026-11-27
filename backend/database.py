@@ -218,6 +218,11 @@ def obter_ticket(ticket_id: int) -> dict | None:
     return dict(r) if r else None
 
 
+def atualizar_prioridade(ticket_id: int, prioridade: str):
+    with _conn() as c:
+        c.execute("UPDATE tickets SET prioridade=?, atualizado_em=? WHERE id=?", (prioridade, _now(), ticket_id))
+
+
 def anexar_ao_chamado(ticket_id: int, mensagem: str, prioridade: str):
     """Acrescenta a nova mensagem do cliente ao resumo do chamado (sem abrir outro protocolo)."""
     with _conn() as c:

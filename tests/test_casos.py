@@ -221,6 +221,29 @@ def rodar() -> bool:
     ok_total &= not erros
     mostrar("Triagem → assunto fora do FAQ", r, erros)
 
+    # caso real: com chamado aberto, reclamação acolhe; "não"/"ok obrigado" encerram; nada se repete
+    tel = "+55 11 92222-0103"
+    enviar("falar com um atendente", tel)
+    enviar("quero falar agora", tel)
+    rr = enviar("O sistema não funciona e estou tendo muita dificuldade de falar com vocês", tel)
+    rn = enviar("não", tel)
+    rx = enviar("ok obrigado", tel)
+    erros = []
+    if "frustração" not in rr["resposta"]:
+        erros.append(f"reclamação não acolhida: {rr['resposta'][:60]}")
+    if "Combinado" not in rn["resposta"] or "Combinado" not in rx["resposta"]:
+        erros.append(f"'não'/'ok obrigado' não encerraram: {rn['resposta'][:50]} | {rx['resposta'][:50]}")
+    if len({rr["resposta"], rn["resposta"]}) < 2:
+        erros.append("repetiu a mesma mensagem")
+    ok_total &= not erros
+    mostrar("Chamado aberto → reclama → 'não'", rn, erros)
+    tel = "+55 11 92222-0104"
+    enviar("Quais serviços vocês oferecem?", tel)
+    r = enviar("não, obrigado", tel)
+    erros = [] if "Obrigado pelo contato" in r["resposta"] else [f"não encerrou: {r['resposta'][:60]}"]
+    ok_total &= not erros
+    mostrar("FAQ → 'não, obrigado'", r, erros)
+
     # protocolo de 6 dígitos desde a primeira mensagem
     print("\nProtocolo:")
     import re as _re

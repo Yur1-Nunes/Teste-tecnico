@@ -108,7 +108,10 @@ TERMOS_IRRITACAO = ["absurdo", "pessimo", "pessima", "ridiculo", "vergonha", "li
                     "quero reclamar", "abrir uma reclamacao", "se voces nao resolverem", "se nao resolverem",
                     "decepcionado", "decepcionada", "frustrado", "frustrada",
                     "porra", "merda", "caralho", "droga", "que saco", "inferno", "bosta",
-                    "nao quero mais continuar", "nao quero mais saber", "chega de", "cansei"]
+                    "nao quero mais continuar", "nao quero mais saber", "chega de", "cansei",
+                    "dificuldade de falar", "dificuldade para falar", "muita dificuldade", "nao consigo falar com",
+                    "ninguem atende", "ninguem me atende", "ninguem responde", "ninguem me responde",
+                    "esperando ha", "to esperando", "estou esperando", "demora demais", "demorando demais"]
 RE_SAUDACAO = re.compile(r"(oi+e?|ola|opa|e ai|eai|bom dia|boa tarde|boa noite|hello|hey)"
                          r"(,? (tudo bem|tudo bom|td bem|como vai))?|tudo bem|tudo bom")
 TERMOS_FORA_ESCOPO = ["previsao do tempo", "futebol", "receita de", "piada", "capital da", "filme",
@@ -540,6 +543,16 @@ MSG_TRIAGEM = ("Claro{nome}, posso te passar para um atendente! Antes, me adiant
                "consigo resolver na hora e, se não der, o atendente já chega sabendo de tudo.")
 TERMOS_INSISTENCIA = ["agora", "ja falei", "ja disse", "so quero", "atendente", "humano", "pessoa", "nao quero robo",
                       "nao resolveu", "nao ajudou", "prefiro falar", "nao quero falar com voce"]
+MSG_JA_EM_ATENDIMENTO_CURTA = ("Anotado{nome}, acrescentei ao seu atendimento (protocolo {t}). Um atendente vai "
+                               "falar com você por aqui.")
+MSG_REFORCO = ("Sinto muito pela dificuldade{nome}, entendo sua frustração. Registrei isso no seu atendimento "
+               "(protocolo {t}) e reforcei a prioridade com a equipe: um atendente vai falar com você por aqui.")
+# "não", "obrigado", "só isso" respondendo a "Posso te ajudar em algo mais?" → encerra com educação
+RE_ENCERRAMENTO = re.compile(r"(nao|n|nao obrigad[oa]|nao precisa|so isso|era so isso|e so isso|obrigad[oa]|"
+                             r"muito obrigad[oa]|valeu|ok|okay|blz|beleza|tudo certo|nada|nada mais|por enquanto nao|"
+                             r"nao,? (era )?so isso)([ ,]+(obrigad[oa]|valeu))?")
+PERGUNTAS_DE_FECHO = ("consigo te ajudar em algo mais", "posso te ajudar com mais alguma coisa", "ficou alguma duvida",
+                      "em que mais posso ajudar")
 MSG_JA_EM_ATENDIMENTO = ("Pode deixar{nome}: já estou te transferindo para um dos nossos atendentes (protocolo {t}) e "
                          "acrescentei esta mensagem ao seu atendimento. Consigo te ajudar em algo mais?")
 MSG_AMBIGUA = ("Olá{nome}! Quero te ajudar, mas preciso de um pouco mais de detalhe. 😊 Você precisa de: "
@@ -845,6 +858,27 @@ def processar_mensagem(texto: str, nome: str | None = None, telefone: str | None
         return {**resultado, "atendimento_id": atendimento_id, "ticket_id": None, "protocolo": protocolo,
                 "etapas": etapas}
 
+    # "não" / "obrigado" / "só isso" logo depois de "Posso te ajudar em algo mais?" → encerra com educação
+    # (com um chamado já aberto, "não", "ok", "obrigado" também encerram, em vez de repetir a transferência)
+    ultima_bot = normalizar(historico[-1]["resposta"] or "") if historico else ""
+    aberto_fecho = db.chamado_aberto_da_conversa(protocolo) if historico else None
+    if (texto and RE_ENCERRAMENTO.fullmatch(normalizar(texto).strip(" !.,?😊🙂👍"))
+            and (aberto_fecho or any(p in ultima_bot for p in PERGUNTAS_DE_FECHO))):
+        resposta = (f"Combinado{vocativo}! Seu atendimento (protocolo {protocolo}) já está com a nossa equipe e um "
+                    "atendente vai falar com você por aqui. Obrigado pela paciência!" if aberto_fecho else
+                    f"Combinado{vocativo}! Se precisar de algo mais, é só chamar por aqui. Obrigado pelo contato! 😊")
+        etapa("Encerramento", "Cliente disse que não precisa de mais nada → despedida (sem IA)", "regra")
+        resultado = {"categoria": "ambigua", "urgencia": "baixa", "sentimento": "neutro", "fontes": [],
+                     "motivo_transbordo": None, "setor": None, "tipo": None,
+                     "status": "transbordo_humano" if aberto_fecho else "respondido_ia", "resposta": resposta,
+                     "tempo_ms": int((time.perf_counter() - t0) * 1000), "motor": "regras"}
+        atendimento_id = db.salvar_atendimento({**resultado, "canal": canal, "cliente_nome": nome,
+                                                "cliente_telefone": telefone, "mensagem": texto,
+                                                "protocolo": protocolo})
+        etapa("Registro", f"Atendimento #{atendimento_id} salvo no SQLite", "regra")
+        return {**resultado, "atendimento_id": atendimento_id, "ticket_id": None, "protocolo": protocolo,
+                "etapas": etapas}
+
     if RE_SAUDACAO.fullmatch(normalizar(texto).strip(" !.,?😊🙂👋")):
         # saudação pura: boas-vindas imediatas, sem gastar chamada de IA
         etapa("Saudação", "Mensagem só de cumprimento → boas-vindas (sem IA)", "regra")
@@ -1064,8 +1098,15 @@ def processar_mensagem(texto: str, nome: str | None = None, telefone: str | None
             if conv:
                 resposta = " ".join(filter(None, [conv[0], FATOS["continuacao"].format(t=protocolo, prazo=prazo),
                                                   conv[1]]))
+            elif motivo in ("cliente_insatisfeito", "escalonamento"):
+                # reclamou de novo: acolhe a frustração e reforça a prioridade (não repete a mensagem padrão)
+                prioridade = max(prioridade, "alta", key=ORDEM_URGENCIA.get)
+                db.atualizar_prioridade(ticket_id, prioridade)
+                resposta = MSG_REFORCO.format(nome=vocativo, t=protocolo)
             else:
-                resposta = MSG_JA_EM_ATENDIMENTO.format(nome=vocativo, t=protocolo, prazo=prazo)
+                ultima_resposta = (historico[-1]["resposta"] or "") if historico else ""
+                resposta = (MSG_JA_EM_ATENDIMENTO_CURTA if ultima_resposta.startswith(("Pode deixar", "Anotado"))
+                            else MSG_JA_EM_ATENDIMENTO).format(nome=vocativo, t=protocolo, prazo=prazo)
             resultado.update(urgencia=prioridade, setor=aberto["setor"], tipo=aberto["tipo"],
                              motivo_transbordo=motivo or "continuacao", resposta=resposta,
                              status="encaminhado_comercial" if aberto["tipo"] == "oportunidade" else "transbordo_humano")
