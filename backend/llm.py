@@ -12,8 +12,13 @@ _client = None
 MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
 
 
+def ativada() -> bool:
+    """Liga/desliga a IA pelo .env (IA_ATIVA=false) sem apagar a chave."""
+    return os.getenv("IA_ATIVA", "true").strip().lower() not in ("false", "0", "nao", "não", "off")
+
+
 def disponivel() -> bool:
-    return bool(os.getenv("GEMINI_API_KEY"))
+    return ativada() and bool(os.getenv("GEMINI_API_KEY"))
 
 
 def _get_client():

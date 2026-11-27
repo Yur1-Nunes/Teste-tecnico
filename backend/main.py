@@ -33,7 +33,13 @@ class TicketUpdate(BaseModel):
 
 @app.get("/api/status")
 def status():
-    return {"ok": True, "motor_ia": f"Gemini ({llm.MODEL})" if llm.disponivel() else "Regras (sem GEMINI_API_KEY)"}
+    if llm.disponivel():
+        motor = f"Gemini ({llm.MODEL})"
+    elif not llm.ativada():
+        motor = "Regras (IA desativada no .env)"
+    else:
+        motor = "Regras (sem GEMINI_API_KEY)"
+    return {"ok": True, "motor_ia": motor}
 
 
 @app.post("/api/mensagens")
