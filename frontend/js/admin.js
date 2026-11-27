@@ -86,9 +86,10 @@ async function carregarDashboard() {
   barras("#gStatus", m.por_status);
   barras("#gMotivo", m.por_motivo);
   barras("#gSetor", m.por_setor);
-  const recentes = (await api("/api/conversas")).slice(0, 6);
+  conversasPainel = await api("/api/conversas");
+  const recentes = conversasPainel.slice(0, 6);
   $("#recentes").innerHTML = recentes.length
-    ? recentes.map((c) => `<tr onclick="location.href='historico.html#${esc(c.protocolo || "")}'">
+    ? recentes.map((c) => `<tr onclick="abrirConversa('${esc(c.protocolo || "")}')" title="Ver a conversa completa">
         <td>${dataHora(c.ultima_atividade)}</td><td><b>${esc(c.protocolo || "—")}</b></td>
         <td>${esc(c.cliente_nome || "—")}</td>
         <td><div class="clip">${esc(c.ultima_mensagem)}</div>${qtdMensagens(c)}</td>
@@ -260,6 +261,7 @@ async function encerrar(id, resultado) {
 
 // ------------------------------------------------------------ histórico (uma linha por protocolo)
 let historico = [];
+let conversasPainel = []; // conversas carregadas no painel (abrem na mesma página)
 async function carregarHistorico() {
   historico = await api("/api/conversas");
   renderHistorico();
@@ -288,7 +290,7 @@ function renderHistorico() {
     : '<tr><td colspan="7" class="empty">Nenhuma conversa encontrada.</td></tr>';
 }
 function abrirConversa(protocolo) {
-  const c = historico.find((x) => x.protocolo === protocolo);
+  const c = [...historico, ...conversasPainel].find((x) => x.protocolo === protocolo);
   if (!c) return;
   const hora = (iso) => new Date(iso).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
   // fase com o assistente (pergunta + resposta) e fase ao vivo com o atendente, em ordem de horário.

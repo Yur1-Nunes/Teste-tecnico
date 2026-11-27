@@ -15,7 +15,7 @@
       <div class="page-head">
         <div>
           <h1>Painel de atendimento</h1>
-          <p>Indicadores da automação em tempo real (atualiza a cada 5 s).</p>
+          <p>Indicadores da automação em tempo real (atualiza a cada 3 s). Clique numa conversa para ler.</p>
         </div>
       </div>
 
@@ -46,6 +46,19 @@
         </div>
       </section>
     </main>
+  </div>
+
+  <!-- conversa completa: abre aqui mesmo no painel, sem ir para o histórico -->
+  <div class="modal" id="modal" onclick="if (event.target === this) this.classList.remove('open')">
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+        <h3 style="margin:0">Conversa completa</h3>
+        <button class="btn" onclick="document.getElementById('modal').classList.remove('open')">Fechar</button>
+      </div>
+      <dl id="detalhe"></dl>
+      <h4 class="titulo-transcricao">Mensagens</h4>
+      <div class="transcricao" id="transcricao"></div>
+    </div>
   </div>
   <script src="js/admin.js"></script>
 </body>
