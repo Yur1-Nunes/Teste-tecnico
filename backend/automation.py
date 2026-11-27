@@ -431,7 +431,7 @@ MSG_TRIAGEM = ("Claro{nome}, posso te passar para um atendente! Antes, me adiant
 TERMOS_INSISTENCIA = ["agora", "ja falei", "ja disse", "so quero", "atendente", "humano", "pessoa", "nao quero robo",
                       "nao resolveu", "nao ajudou", "prefiro falar", "nao quero falar com voce"]
 MSG_JA_EM_ATENDIMENTO = ("Pode deixar{nome}: já estou te transferindo para um dos nossos atendentes (protocolo {t}) e "
-                         "acrescentei esta mensagem ao seu atendimento, para ninguém precisar perguntar de novo.")
+                         "acrescentei esta mensagem ao seu atendimento. Consigo te ajudar em algo mais?")
 MSG_AMBIGUA = ("Olá{nome}! Quero te ajudar, mas preciso de um pouco mais de detalhe. 😊 Você precisa de: "
                "1) suporte técnico ou abrir um chamado, 2) conhecer nossos serviços, planos e orçamentos, ou "
                "3) ajuda com pagamentos e contratos? Pode descrever o que aconteceu.")
