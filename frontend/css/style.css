@@ -304,3 +304,16 @@ td .clip { max-width: 360px; overflow: hidden; text-overflow: ellipsis; display:
 .chamado-item .motivo { margin-top: 5px; font-size: 13px; color: var(--muted); }
 .chamado-item .obs { margin-top: 4px; font-size: 13px; }
 .chamado-item.vazio { color: var(--muted); font-size: 13px; }
+
+/* resumo do caso (fila de chamados) */
+.ticket details { margin-top: 10px; }
+.ticket details > summary { cursor: pointer; color: var(--blue); font-size: 13.5px; font-weight: 600; user-select: none; }
+.ticket details[open] > summary { margin-bottom: 8px; }
+.resumo { display: grid; grid-template-columns: 170px 1fr; gap: 6px 14px; margin: 0; padding: 12px 14px;
+  background: #f6f8fc; border: 1px solid var(--border); border-radius: 10px; font-size: 13.5px; }
+.resumo dt { color: var(--muted); }
+.resumo dd { margin: 0; color: var(--text); }
+.resumo ul { margin: 0; padding-left: 18px; }
+.resumo li { margin: 2px 0; }
+.trecho-faq { margin: 0; padding: 10px 12px; background: #f6f8fc; border-radius: 10px; font-size: 13.5px; line-height: 1.5; }
+@media (max-width: 640px) { .resumo { grid-template-columns: 1fr; } .resumo dt { margin-top: 6px; } }

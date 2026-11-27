@@ -121,6 +121,47 @@ async function carregarTickets() {
   });
 }
 
+// Seções que o atendente abriu ("Resumo do caso", "Trecho do FAQ") continuam abertas mesmo com a atualização
+// automática da fila; só fecham quando ele clicar de novo.
+const detalhesAbertos = new Set();
+const abrirTodosResumos = location.hash === "#abrir-resumos"; // tickets.html#abrir-resumos já abre todos
+document.addEventListener("toggle", (e) => {
+  const k = e.target?.dataset?.k;
+  if (!k) return;
+  if (e.target.open) { detalhesAbertos.add(k); detalhesFechados.delete(k); }
+  else { detalhesAbertos.delete(k); detalhesFechados.add(k); }
+}, true);
+const detalhesFechados = new Set(); // fechados de propósito (respeitado mesmo com #abrir-resumos)
+
+// Resumo do chamado em campos legíveis (o texto vem do servidor como "Campo: valor" por linha)
+function resumoFormatado(texto) {
+  const campos = [], conversa = [], novas = [];
+  const rotulo = { categoria: "Categoria", prioridade: "Prioridade", urgência: "Prioridade", sentimento: "Sentimento" };
+  for (const linha of String(texto || "").split("\n")) {
+    const nova = linha.match(/^Nova mensagem \((\d{1,2}:\d{2})\):\s*(.*)$/);
+    if (nova) { novas.push(`${nova[1]} · ${nova[2]}`); continue; }
+    const m = linha.match(/^([^:]+):\s*(.*)$/);
+    if (!m) continue;
+    const [, chave, valor] = m;
+    if (chave === "Conversa até aqui") { conversa.push(...valor.split(" | ")); continue; }
+    if (chave === "Protocolo") continue; // já aparece no título do cartão
+    if (valor.includes(" | ")) {  // "Categoria: x | Prioridade: y | Sentimento: z"
+      for (const parte of `${chave}: ${valor}`.split(" | ")) {
+        const [k, ...v] = parte.split(":");
+        campos.push([rotulo[k.trim().toLowerCase()] || k.trim(), rot(v.join(":").trim())]);
+      }
+      continue;
+    }
+    const nomes = { "Pedido": "Pedido do cliente", "Destino": "Encaminhado para", "Motivo": "Motivo",
+      "Por que foi encaminhado": "Sinais detectados", "Dados faltantes": "Falta saber" };
+    campos.push([nomes[chave] || chave, chave === "Destino" ? rot(valor.split(" ")[0]) + " " + valor.split(" ").slice(1).join(" ") : valor]);
+  }
+  const lista = (itens) => `<ul>${itens.map((i) => `<li>${esc(i)}</li>`).join("")}</ul>`;
+  return `<dl class="resumo">${campos.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}` +
+    (conversa.length ? `<dt>Antes do encaminhamento</dt><dd>${lista(conversa)}</dd>` : "") +
+    (novas.length ? `<dt>Mensagens depois</dt><dd>${lista(novas)}</dd>` : "") + `</dl>`;
+}
+
 // nome do atendente (fica salvo neste navegador)
 const nomeAtendente = () => (localStorage.getItem("atendente") || "").trim();
 function salvarNomeAtendente(v) {
@@ -163,9 +204,11 @@ function cardTicket(t) {
       <span class="when">${dataHora(t.criado_em)}</span>
     </div>
     <blockquote>“${esc(t.mensagem)}”</blockquote>
-    <details ${ativo ? "" : "open"}><summary>Resumo do caso</summary><pre>${esc(t.resumo)}</pre></details>
+    <details data-k="${t.id}-resumo" ${detalhesAbertos.has(`${t.id}-resumo`) || (abrirTodosResumos && !detalhesFechados.has(`${t.id}-resumo`)) ? "open" : ""}>
+      <summary>Resumo do caso</summary>${resumoFormatado(t.resumo)}</details>
+    ${t.resposta_sugerida ? `<details data-k="${t.id}-faq" ${detalhesAbertos.has(`${t.id}-faq`) ? "open" : ""}>
+      <summary>Trecho do FAQ relacionado (apoio ao atendente)</summary><p class="trecho-faq">${esc(t.resposta_sugerida)}</p></details>` : ""}
     ${t.protocolo ? `<a class="ver-conversa" href="historico.html#${esc(t.protocolo)}">Ver conversa completa →</a>` : ""}
-    ${t.resposta_sugerida ? `<details><summary>Trecho da base de conhecimento relacionado (apoio ao atendente)</summary><p>${esc(t.resposta_sugerida)}</p></details>` : ""}
     ${t.protocolo && (ativo || (t.mensagens_ao_vivo || []).length) ? conversaAoVivo(t) : ""}
     ${t.resposta_humana ? `<div class="human"><b>Observação do atendente:</b> ${esc(t.resposta_humana)}</div>` : ""}
     <div class="actions">
