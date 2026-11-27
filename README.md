@@ -149,6 +149,10 @@ Para ver qual motor está ativo: `GET /api/status` → `"Gemini (gemini-3.5-flas
 
 Atalho para a apresentação: `/index.html#chat-trace` abre o chat mostrando, em cada resposta, as **etapas** do processamento marcadas como **IA** ou **REGRA**, além de categoria, urgência e tempo.
 
+| Site | Chat com protocolo e resposta do FAQ |
+|---|---|
+| ![Site](docs/img/index.png) | ![Chat](docs/img/chat.png) |
+
 | Painel | Fila de chamados |
 |---|---|
 | ![Painel](docs/img/dashboard.png) | ![Fila de chamados](docs/img/tickets.png) |

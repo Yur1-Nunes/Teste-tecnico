@@ -235,6 +235,14 @@ def rodar() -> bool:
     ok_total &= not erros
     mostrar("Registro guarda a mensagem do cliente", r, erros)
 
+    # "sim" depois de "Posso te ajudar com mais alguma coisa?" → pergunta em que (não "não entendi")
+    tel = "+55 11 92222-0250"
+    enviar("Quanto custa o plano Profissional?", tel)
+    r = enviar("sim", tel)
+    erros = [] if "em que mais posso te ajudar" in r["resposta"] else [f"'sim' não entendido: {r['resposta'][:60]}"]
+    ok_total &= not erros
+    mostrar("'sim' depois de 'algo mais?'", r, erros)
+
     # elogio: agradece sem abrir chamado; elogio com problema/pedido segue o fluxo normal
     print("\nElogios:")
     for i, (msg, categoria, status) in enumerate([

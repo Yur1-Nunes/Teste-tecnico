@@ -915,6 +915,21 @@ def processar_mensagem(texto: str, nome: str | None = None, telefone: str | None
     aceitou_consultor = bool(texto and normalizar(OFERTA_CONSULTOR) in ultima_bot
                              and RE_SIM.fullmatch(normalizar(texto).strip(" !.,?😊🙂👍")))
     aberto_fecho = db.chamado_aberto_da_conversa(protocolo) if historico else None
+    # "sim" respondendo a "Posso te ajudar com mais alguma coisa?" → pergunta em que, em vez de "não entendi"
+    if (texto and not aceitou_consultor and not aberto_fecho
+            and RE_SIM.fullmatch(normalizar(texto).strip(" !.,?😊🙂👍"))
+            and any(p in ultima_bot for p in PERGUNTAS_DE_FECHO)):
+        etapa("Continuação", "Cliente disse que precisa de mais ajuda → pergunta o assunto (sem IA)", "regra")
+        resultado = {"categoria": "ambigua", "urgencia": "baixa", "sentimento": "neutro", "fontes": [],
+                     "motivo_transbordo": None, "setor": None, "tipo": None, "status": "aguardando_cliente",
+                     "resposta": f"Claro{vocativo}! Me conta: em que mais posso te ajudar?",
+                     "tempo_ms": int((time.perf_counter() - t0) * 1000), "motor": "regras"}
+        atendimento_id = db.salvar_atendimento({**resultado, "canal": canal, "cliente_nome": nome,
+                                                "cliente_telefone": telefone, "mensagem": mensagem_cliente,
+                                                "protocolo": protocolo})
+        etapa("Registro", f"Atendimento #{atendimento_id} salvo no SQLite", "regra")
+        return {**resultado, "atendimento_id": atendimento_id, "ticket_id": None, "protocolo": protocolo,
+                "etapas": etapas}
     if (texto and not aceitou_consultor and RE_ENCERRAMENTO.fullmatch(normalizar(texto).strip(" !.,?😊🙂👍"))
             and (aberto_fecho or any(p in ultima_bot for p in PERGUNTAS_DE_FECHO))):
         resposta = (f"Combinado{vocativo}! Seu atendimento já está com a nossa equipe e um "
