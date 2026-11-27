@@ -538,6 +538,19 @@ def escolha_de_menu(texto: str, historico: list[dict]) -> str | None:
     return None
 
 
+# Contratação: "pra contratar o serviço", "quero um orçamento" (não confundir com "contrato", que é outra regra)
+RE_CONTRATAR = re.compile(r"\b(contrat(ar|acao|ando|amos|aria)|orcamentos?|propostas?|cotacao)\b")
+OFERTA_CONSULTOR = "Quer que eu te passe para um consultor para montar a proposta?"
+RE_SIM = re.compile(r"(sim|s|ss|quero|pode|pode ser|pode sim|claro|bora|vamos|isso|por favor|com certeza|"
+                    r"sim,? (por favor|quero|pode|claro)|quero sim)")
+
+
+def falou_em_contratar(n: str, historico: list[dict]) -> bool:
+    """O cliente falou em contratar nesta mensagem ou nas últimas da conversa?"""
+    return bool(RE_CONTRATAR.search(n)) or any(RE_CONTRATAR.search(normalizar(h["mensagem"] or ""))
+                                               for h in historico[-3:])
+
+
 MSG_TRANSFERENCIA_DIRETA = ("Certo{nome}! Vou te transferir agora para um dos nossos atendentes "
                             "(protocolo {t}).")
 MSG_TRANSFERENCIA = ("Perfeito{nome}, já anotei o assunto. Vou te transferir agora para um dos nossos atendentes "
@@ -554,7 +567,7 @@ MSG_REFORCO = ("Sinto muito pela dificuldade{nome}, entendo sua frustração. Re
 RE_ENCERRAMENTO = re.compile(r"(nao|n|nao obrigad[oa]|nao precisa|so isso|era so isso|e so isso|obrigad[oa]|"
                              r"muito obrigad[oa]|valeu|ok|okay|blz|beleza|tudo certo|nada|nada mais|por enquanto nao|"
                              r"nao,? (era )?so isso)([ ,]+(obrigad[oa]|valeu))?")
-PERGUNTAS_DE_FECHO = ("consigo te ajudar em algo mais", "posso te ajudar com mais alguma coisa", "ficou alguma duvida",
+PERGUNTAS_DE_FECHO = ("consigo te ajudar em algo mais", "consultor para montar a proposta", "posso te ajudar com mais alguma coisa", "ficou alguma duvida",
                       "em que mais posso ajudar")
 MSG_JA_EM_ATENDIMENTO = ("Pode deixar{nome}: já estou te transferindo para um dos nossos atendentes (protocolo {t}) e "
                          "acrescentei esta mensagem ao seu atendimento. Consigo te ajudar em algo mais?")
@@ -832,6 +845,7 @@ def processar_mensagem(texto: str, nome: str | None = None, telefone: str | None
 
     # 1. validação + proteção de dados pessoais
     texto, removidos = proteger_dados((texto or "").strip())
+    mensagem_cliente = texto  # o que o cliente escreveu (o menu pode trocar o texto pela pergunta do FAQ)
     if removidos:
         etapa("Proteção de dados", f"{' e '.join(removidos)} mascarado(s) antes da IA e do banco", "regra")
     # Atendente humano na conversa: o bot fica em silêncio e a mensagem vai direto para o atendente.
@@ -852,6 +866,7 @@ def processar_mensagem(texto: str, nome: str | None = None, telefone: str | None
     # Resposta a um menu que o próprio bot ofereceu ("1) suporte técnico, 2) serviços…" ou
     # "suporte técnico, comercial ou financeiro?"): o cliente pode responder com o número ou a palavra.
     opcao = escolha_de_menu(texto, historico)
+    contratacao = bool(opcao and opcao.endswith("?"))  # escolheu um serviço no menu "qual serviço quer contratar?"
     if opcao == "servicos":
         etapa("Menu", f"Cliente escolheu '{texto}' → serviços, planos e orçamentos", "regra")
         texto = "Quais serviços vocês oferecem?"  # segue o fluxo normal (resposta do FAQ)
@@ -865,7 +880,7 @@ def processar_mensagem(texto: str, nome: str | None = None, telefone: str | None
                      "resposta": RESPOSTA_MENU[opcao].format(nome=vocativo),
                      "tempo_ms": int((time.perf_counter() - t0) * 1000), "motor": "regras"}
         atendimento_id = db.salvar_atendimento({**resultado, "canal": canal, "cliente_nome": nome,
-                                                "cliente_telefone": telefone, "mensagem": texto,
+                                                "cliente_telefone": telefone, "mensagem": mensagem_cliente,
                                                 "protocolo": protocolo})
         etapa("Registro", f"Atendimento #{atendimento_id} salvo no SQLite", "regra")
         return {**resultado, "atendimento_id": atendimento_id, "ticket_id": None, "protocolo": protocolo,
@@ -874,8 +889,10 @@ def processar_mensagem(texto: str, nome: str | None = None, telefone: str | None
     # "não" / "obrigado" / "só isso" logo depois de "Posso te ajudar em algo mais?" → encerra com educação
     # (com um chamado já aberto, "não", "ok", "obrigado" também encerram, em vez de repetir a transferência)
     ultima_bot = normalizar(historico[-1]["resposta"] or "") if historico else ""
+    aceitou_consultor = bool(texto and normalizar(OFERTA_CONSULTOR) in ultima_bot
+                             and RE_SIM.fullmatch(normalizar(texto).strip(" !.,?😊🙂👍")))
     aberto_fecho = db.chamado_aberto_da_conversa(protocolo) if historico else None
-    if (texto and RE_ENCERRAMENTO.fullmatch(normalizar(texto).strip(" !.,?😊🙂👍"))
+    if (texto and not aceitou_consultor and RE_ENCERRAMENTO.fullmatch(normalizar(texto).strip(" !.,?😊🙂👍"))
             and (aberto_fecho or any(p in ultima_bot for p in PERGUNTAS_DE_FECHO))):
         resposta = (f"Combinado{vocativo}! Seu atendimento já está com a nossa equipe e um "
                     "atendente vai falar com você por aqui. Obrigado pela paciência!" if aberto_fecho else
@@ -886,7 +903,7 @@ def processar_mensagem(texto: str, nome: str | None = None, telefone: str | None
                      "status": "transbordo_humano" if aberto_fecho else "respondido_ia", "resposta": resposta,
                      "tempo_ms": int((time.perf_counter() - t0) * 1000), "motor": "regras"}
         atendimento_id = db.salvar_atendimento({**resultado, "canal": canal, "cliente_nome": nome,
-                                                "cliente_telefone": telefone, "mensagem": texto,
+                                                "cliente_telefone": telefone, "mensagem": mensagem_cliente,
                                                 "protocolo": protocolo})
         etapa("Registro", f"Atendimento #{atendimento_id} salvo no SQLite", "regra")
         return {**resultado, "atendimento_id": atendimento_id, "ticket_id": None, "protocolo": protocolo,
@@ -903,7 +920,7 @@ def processar_mensagem(texto: str, nome: str | None = None, telefone: str | None
                      "resposta": _com_protocolo(resposta, protocolo) if novo_protocolo else resposta,
                      "tempo_ms": int((time.perf_counter() - t0) * 1000), "motor": "regras"}
         atendimento_id = db.salvar_atendimento({**resultado, "canal": canal, "cliente_nome": nome,
-                                                "cliente_telefone": telefone, "mensagem": texto,
+                                                "cliente_telefone": telefone, "mensagem": mensagem_cliente,
                                                 "protocolo": protocolo})
         etapa("Registro", f"Atendimento #{atendimento_id} salvo no SQLite", "regra")
         return {**resultado, "atendimento_id": atendimento_id, "ticket_id": None, "protocolo": protocolo,
@@ -952,13 +969,24 @@ def processar_mensagem(texto: str, nome: str | None = None, telefone: str | None
         # pergunta sobre a própria Dino Tech que o FAQ não cobre ("quantos funcionários?"): não é fora do escopo,
         # é informação que não temos → admitir e encaminhar
         cls["categoria"] = resultado["categoria"] = "duvida_comercial"
+    # Pediu atendente para contratar ("quero falar com um atendente pra contratar o serviço"): o assunto já está
+    # dito → oportunidade comercial direto, sem a triagem "me adianta o assunto?"
+    if motivo == "pedido_humano" and RE_CONTRATAR.search(n):
+        motivo, porque = "orcamento", "pediu atendente para contratar"
     # Mensagem vaga ("Quero contratar.", "Quero falar com alguém."): pergunta antes de abrir chamado.
     # Só casos graves detectados por termos (cancelamento, cobrança, irritação...) seguem direto.
     if texto and not produto and mensagem_vaga(texto) and (motivo in (None, "orcamento", "agendamento", "pedido_humano")
                                                            or porque == "identificado pela IA"):
         if motivo:
             etapa("Mensagem vaga", f"{DESTINOS[motivo][3]} sem assunto definido → esclarecer antes", "regra")
-        motivo, cls["categoria"], resultado["categoria"] = None, "ambigua", "ambigua"
+        if motivo == "orcamento" and historico and falou_em_contratar("", historico):
+            # "quero contratar" depois de já ter escolhido o serviço na conversa: não pergunta de novo
+            porque = "contratação com o serviço já informado na conversa"
+        else:
+            motivo, cls["categoria"], resultado["categoria"] = None, "ambigua", "ambigua"
+    if aceitou_consultor:
+        motivo, porque = "orcamento", "cliente aceitou falar com um consultor"
+        cls["categoria"] = resultado["categoria"] = "duvida_comercial"
     # Triagem: antes de chamar um atendente, o bot pergunta o assunto (uma vez por conversa) para tentar resolver.
     # Se o cliente insistir ou não trouxer um assunto novo, aí sim o atendente é chamado.
     triado = db.houve_triagem(protocolo)
@@ -970,6 +998,8 @@ def processar_mensagem(texto: str, nome: str | None = None, telefone: str | None
     elif (triado and not chamado_atual and motivo is None and texto
           and legivel and (mensagem_vaga(texto) or _tem(n, TERMOS_INSISTENCIA))):
         motivo, porque = "pedido_humano", "cliente insistiu depois da triagem"
+        if falou_em_contratar(n, historico):  # o assunto dado foi contratar → consultor comercial
+            motivo, porque = "orcamento", "cliente quer contratar (assunto já informado)"
         etapa("Triagem", "Cliente insistiu ou não trouxe assunto novo → chama o atendente", "regra")
     if triagem:
         resultado.update(status="aguardando_cliente", motivo_transbordo="triagem_atendente",
@@ -1055,6 +1085,11 @@ def processar_mensagem(texto: str, nome: str | None = None, telefone: str | None
             etapa("Validação da resposta", "Fonte, valores e dados pessoais conferidos", "regra")
             resultado.update(status="respondido_ia", resposta=r["resposta"], fontes=r["fontes"])
             motor = motor_r if motor == "regras" else motor
+            if contratacao or (falou_em_contratar(n, []) and resultado["categoria"] == "duvida_comercial"):
+                # o cliente quer contratar: além da informação, oferece o próximo passo
+                base = resultado["resposta"].removesuffix(FECHO)
+                if "consultor" not in normalizar(base):
+                    resultado["resposta"] = f"{base} {OFERTA_CONSULTOR}"
 
     # 7. encaminhamento: não responde automaticamente → chamado ou oportunidade comercial
     chave_msg = motivo  # qual mensagem usar (pode virar "retencao")
@@ -1148,7 +1183,7 @@ def processar_mensagem(texto: str, nome: str | None = None, telefone: str | None
     if novo_protocolo and resultado.get("resposta"):
         resultado["resposta"] = _com_protocolo(resultado["resposta"], protocolo)
     atendimento_id = db.salvar_atendimento({
-        **resultado, "canal": canal, "cliente_nome": nome, "cliente_telefone": telefone, "mensagem": texto or "(vazia)",
+        **resultado, "canal": canal, "cliente_nome": nome, "cliente_telefone": telefone, "mensagem": mensagem_cliente or "(vazia)",
         "protocolo": protocolo,
     })
     if "_ticket" in resultado:

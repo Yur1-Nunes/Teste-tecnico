@@ -9,7 +9,7 @@ os.environ["DB_PATH"] = os.path.join(tempfile.gettempdir(), "atendimentos_teste.
 
 from fastapi.testclient import TestClient  # noqa: E402
 
-from backend import automation  # noqa: E402
+from backend import automation, database as db  # noqa: E402
 from backend.main import app  # noqa: E402
 
 # Cada caso: mensagem + o que se espera (status, categoria, fonte citada, setor, tipo, urgência).
@@ -199,6 +199,41 @@ def rodar() -> bool:
         erros.append(f"'suporte tecnico' não foi entendido: {r['status']} {r['resposta'][:60]}")
     ok_total &= not erros
     mostrar("Menu de serviços → vazia → escolha", r, erros)
+
+    # caso real: contratar → "suporte" (preços + oferta de consultor) → pede atendente para contratar
+    # → vai direto ao comercial, sem perguntar o assunto de novo; o registro guarda o que o cliente escreveu
+    print("\nContratação:")
+    for i, (seguintes, rotulo) in enumerate([
+        (["suporte", "quero falar com um atendente pra contratar o serviço"], "atendente pra contratar"),
+        (["suporte", "sim"], "aceita o consultor"),
+        (["suporte", "quero contratar"], "'quero contratar' de novo"),
+    ]):
+        tel = f"+55 11 92222-02{i:02d}"
+        enviar("Quero contratar um serviço", tel)
+        rs = enviar(seguintes[0], tel)
+        r = enviar(seguintes[1], tel)
+        erros = []
+        if automation.OFERTA_CONSULTOR not in rs["resposta"]:
+            erros.append(f"preços sem oferecer o consultor: {rs['resposta'][-60:]}")
+        if r["status"] != "encaminhado_comercial" or r["motivo_transbordo"] != "orcamento":
+            erros.append(f"não foi ao comercial: {r['status']} {r['motivo_transbordo']} {r['resposta'][:60]}")
+        ok_total &= not erros
+        mostrar(f"Contratação: {rotulo}", r, erros)
+    tel = "+55 11 92222-0210"
+    enviar("quero falar com um atendente", tel)
+    r = enviar("já falei contratar serviço", tel)
+    erros = [] if r["motivo_transbordo"] == "orcamento" and r["setor"] == "comercial" else [
+        f"'já falei contratar' não foi ao comercial: {r['setor']} {r['motivo_transbordo']}"]
+    hist = [h["mensagem"] for h in db.historico_conversa(r["protocolo"], 10)]
+    ok_total &= not erros
+    mostrar("Triagem → 'já falei contratar serviço'", r, erros)
+    tel = "+55 11 92222-0211"
+    enviar("Quero contratar um serviço", tel)
+    r = enviar("suporte", tel)
+    hist = [h["mensagem"] for h in db.historico_conversa(r["protocolo"], 10)]
+    erros = [] if hist[-1] == "suporte" else [f"registro guardou '{hist[-1]}' em vez de 'suporte'"]
+    ok_total &= not erros
+    mostrar("Registro guarda a mensagem do cliente", r, erros)
 
     # caso real: "poderia me direcionar" → pede o setor; após a triagem, "h" não é assunto
     tel = "+55 11 92222-0101"
