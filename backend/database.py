@@ -108,14 +108,14 @@ def criar_ticket(atendimento_id: int, prioridade: str, motivo: str, resumo: str,
 
 # ------------------------------------------------------------------ protocolo (conversa)
 
-def nova_conversa(nome: str | None = None, telefone: str | None = None, canal: str = "whatsapp") -> str:
-    """Abre uma conversa e devolve um protocolo de 6 dígitos que ainda não foi usado."""
+def nova_conversa(nome: str | None = None, telefone: str | None = None, canal: str = "whatsapp",
+                  protocolo: str | None = None) -> str:
+    """Abre uma conversa e devolve um protocolo de 6 dígitos que ainda não foi usado.
+    Se `protocolo` for informado (ex.: o chat já mostrou o número antes de o servidor reiniciar), usa ele."""
     import secrets
     with _conn() as c:
-        while True:
+        while not protocolo or c.execute("SELECT 1 FROM conversas WHERE protocolo=?", (protocolo,)).fetchone():
             protocolo = str(secrets.randbelow(900000) + 100000)  # 100000 a 999999
-            if not c.execute("SELECT 1 FROM conversas WHERE protocolo=?", (protocolo,)).fetchone():
-                break
         c.execute("INSERT INTO conversas (protocolo, criado_em, canal, cliente_nome, cliente_telefone) "
                   "VALUES (?,?,?,?,?)", (protocolo, _now(), canal, nome, telefone))
     return protocolo

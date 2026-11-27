@@ -385,24 +385,53 @@ def trecho_relevante(pergunta: str, conteudo: str, maximo: int = 3) -> str:
 
 # ------------------------------------------------------- respostas e destinos fixos
 # {nome} vira ", Ana" (primeiro nome do cliente) ou some quando não há nome; {t} é o protocolo.
-# Prazos alinhados ao SLA publicado no FAQ (PRZ-02).
-PRAZO = {"critica": "em até 1 hora", "alta": "em até 4 horas", "media": "em até 8 horas úteis", "baixa": "em até 2 dias úteis"}
+# As mensagens ao cliente NÃO prometem prazo: informam que o atendimento está sendo transferido e o protocolo.
+# A prioridade (crítica/alta/média/baixa) continua definindo a ordem da fila para a equipe.
+PRAZO = {"critica": "", "alta": "", "media": "", "baixa": ""}  # mantido por compatibilidade; não aparece ao cliente
 MSG_TRANSBORDO = {
-    "critica": "Entendi a importância do seu caso{nome}. Encaminhei agora para um especialista da nossa equipe "
-               "(protocolo {t}) e o retorno é prioritário, em até 1 hora.",
-    "alta": "Sinto muito pelo transtorno{nome}. Encaminhei seu caso para um atendente da nossa equipe (protocolo {t}) "
-            "e o retorno é em até 4 horas.",
-    "media": "Obrigado pela mensagem{nome}! Essa resposta precisa de alguém da nossa equipe, então já encaminhei "
-             "(protocolo {t}). O retorno é em até 8 horas úteis.",
-    "baixa": "Obrigado pela mensagem{nome}! Essa resposta precisa de alguém da nossa equipe, então já encaminhei "
-             "(protocolo {t}). O retorno é em até 2 dias úteis.",
+    "critica": "Entendi a importância do seu caso{nome}. Vou te transferir agora para um dos nossos atendentes, "
+               "com prioridade (protocolo {t}).",
+    "alta": "Sinto muito pelo transtorno{nome}. Vou te transferir para um dos nossos atendentes (protocolo {t}).",
+    "media": "Obrigado pela mensagem{nome}! Vou te transferir para um dos nossos atendentes, que vai te ajudar "
+             "com isso (protocolo {t}).",
+    "baixa": "Obrigado pela mensagem{nome}! Vou te transferir para um dos nossos atendentes, que vai te ajudar "
+             "com isso (protocolo {t}).",
 }
+# ------------------------------------------------------- menus oferecidos pelo bot
+RESPOSTA_MENU = {
+    "suporte": ("Certo{nome}! Me conta o que está acontecendo: é com internet ou rede, acesso e senha, algum "
+                "sistema ou equipamento? E desde quando?"),
+    "financeiro": ("Certo{nome}! Sobre pagamentos e contratos, posso te ajudar com formas de pagamento, nota fiscal "
+                   "e fatura, pagamento em atraso, fidelidade ou cancelamento. O que você precisa?"),
+}
+OPCOES_MENU = [  # (opção, padrão aceito como resposta)
+    ("suporte", r"(opcao )?(1|um|suporte( tecnico)?|tecnico|problema tecnico)"),
+    ("servicos", r"(opcao )?(2|dois|comercial|servicos?|planos?|orcamentos?|vendas|precos?)"),
+    ("financeiro", r"(opcao )?(3|tres|financeiro|pagamentos?|contratos?|fatura|cobranca)"),
+]
+
+
+def escolha_de_menu(texto: str, historico: list[dict]) -> str | None:
+    """Se a última mensagem do bot ofereceu o menu de assuntos, interpreta a resposta curta do cliente."""
+    if not historico or not texto:
+        return None
+    ultima = normalizar(historico[-1]["resposta"] or "")
+    if "1) suporte tecnico" not in ultima and "suporte tecnico, comercial ou financeiro" not in ultima:
+        return None
+    n = re.sub(r"[^\w ]", " ", normalizar(texto)).strip()
+    n = re.sub(r"^(a |o |e |eh |quero |seria |prefiro )", "", re.sub(r"\s+", " ", n))
+    for opcao, padrao in OPCOES_MENU:
+        if re.fullmatch(padrao, n):
+            return opcao
+    return None
+
+
 MSG_TRIAGEM = ("Claro{nome}, posso te passar para um atendente! Antes, me adianta o assunto? Muitas vezes eu "
                "consigo resolver na hora e, se não der, o atendente já chega sabendo de tudo.")
 TERMOS_INSISTENCIA = ["agora", "ja falei", "ja disse", "so quero", "atendente", "humano", "pessoa", "nao quero robo",
                       "nao resolveu", "nao ajudou", "prefiro falar", "nao quero falar com voce"]
-MSG_JA_EM_ATENDIMENTO = ("Pode deixar{nome}: seu atendimento já está com a nossa equipe (protocolo {t}) e acrescentei "
-                         "esta mensagem a ele, para ninguém precisar perguntar de novo. O retorno é {prazo}.")
+MSG_JA_EM_ATENDIMENTO = ("Pode deixar{nome}: já estou te transferindo para um dos nossos atendentes (protocolo {t}) e "
+                         "acrescentei esta mensagem ao seu atendimento, para ninguém precisar perguntar de novo.")
 MSG_AMBIGUA = ("Olá! Quero te ajudar, mas preciso de um pouco mais de detalhe. 😊 Você precisa de: "
                "1) suporte técnico ou abrir um chamado, 2) conhecer nossos serviços, planos e orçamentos, ou "
                "3) ajuda com pagamentos e contratos? Pode descrever o que aconteceu.")
@@ -410,64 +439,63 @@ MSG_FORA_ESCOPO = ("Esse assunto não faz parte dos serviços da Dino Tech, ent�
                    "especializado de outra área. Nosso foco é tecnologia: soluções e sistemas, infraestrutura de TI "
                    "e suporte técnico. Posso te ajudar com algo nesse sentido?")
 # ameaça de cancelar por insatisfação: o objetivo é reter o cliente, não "registrar o pedido"
-MSG_RETENCAO = ("Sinto muito{nome}, entendo sua frustração e não queremos que você chegue a esse ponto. Já acionei "
-                "um responsável da nossa equipe com prioridade máxima (protocolo {t}), e ele vai falar com você em "
-                "até 1 hora. Pode me contar o que está acontecendo?")
+MSG_RETENCAO = ("Sinto muito{nome}, entendo sua frustração e não queremos que você chegue a esse ponto. Vou te "
+                "transferir agora para um responsável da nossa equipe, com prioridade (protocolo {t}). Enquanto isso, "
+                "pode me contar o que está acontecendo?")
 
 # motivo → setor de destino, tipo (chamado ou oportunidade comercial), prioridade, rótulo e mensagem ao cliente.
 # setor/prioridade None = definidos pela categoria/urgência da mensagem.
 DESTINOS = {
     "risco_juridico": ("atendimento", "chamado", "critica", "Menção a Procon/jurídico", None),
     "financeiro": ("financeiro", "chamado", "alta", "Reclamação financeira",
-                   "Sinto muito pelo transtorno{nome}. Já encaminhei seu caso ao nosso time financeiro "
-                   "(protocolo {t}), que vai analisar a cobrança e retornar em até 4 horas. Se tiver o número "
-                   "da fatura, pode me mandar aqui que eu anexo ao atendimento."),
+                   "Sinto muito pelo transtorno{nome}. Vou te transferir para o nosso time financeiro, que vai "
+                   "analisar a cobrança (protocolo {t}). Se tiver o número da fatura, pode me mandar aqui que eu "
+                   "anexo ao atendimento."),
     "cancelamento_reembolso": ("comercial", "chamado", "alta", "Cancelamento/reembolso",
-                               "Poxa{nome}, que pena saber disso. Já deixei seu pedido registrado para a nossa "
-                               "equipe (protocolo {t}), que fala com você {prazo}. Mas antes me conta: aconteceu "
-                               "algum problema? Se for algo que eu consiga resolver por aqui, já te ajudo agora."),
+                               "Poxa{nome}, que pena saber disso. Já deixei seu pedido registrado e vou te transferir "
+                               "para um dos nossos atendentes (protocolo {t}). Mas antes me conta: aconteceu algum "
+                               "problema? Se for algo que eu consiga resolver por aqui, já te ajudo agora."),
     "urgencia_tecnica": ("suporte", "chamado", "critica", "Problema técnico urgente afetando a empresa",
-                         "Entendi{nome}, isso é prioridade. Abri um chamado com prioridade máxima para o nosso time "
-                         "técnico (protocolo {t}), e um técnico vai falar com você em até 1 hora. Me conta: o que "
-                         "exatamente parou e desde quando?"),
+                         "Entendi{nome}, isso é prioridade. Vou te transferir agora para o nosso time técnico, com "
+                         "prioridade máxima (protocolo {t}). Me conta: o que exatamente parou e desde quando?"),
     "pedido_tecnico": ("suporte", "chamado", "alta", "Cliente pediu um técnico",
-                       "Claro{nome}! Já chamei um técnico do nosso time de suporte (protocolo {t}), e o retorno é "
-                       "em até 4 horas. Me conta qual é o problema, para ele já chegar sabendo?"),
+                       "Claro{nome}! Vou te transferir para um técnico do nosso time de suporte (protocolo {t}). "
+                       "Me conta qual é o problema, para ele já chegar sabendo?"),
     "compromisso": ("comercial", "chamado", "media", "Pediu valor/prazo exato (depende de proposta)",
                     "Boa pergunta{nome}! Esse valor ou prazo exato depende do seu cenário, então não consigo "
-                    "confirmar por aqui e prefiro não te passar nada impreciso. Encaminhei para um consultor "
-                    "(protocolo {t}), que responde {prazo}."),
+                    "confirmar por aqui e prefiro não te passar nada impreciso. Vou te transferir para um dos nossos "
+                    "consultores (protocolo {t})."),
     "contrato": ("comercial", "chamado", "alta", "Questão contratual",
                  "Entendi{nome}. Alterações e dúvidas sobre cláusulas de contrato são tratadas pela nossa equipe "
-                 "comercial, então já encaminhei seu caso (protocolo {t}). O retorno é em até 4 horas."),
-    # cliente insatisfeito = risco de perder o cliente → prioridade crítica, um responsável em até 1 hora
+                 "comercial, então vou te transferir para um dos nossos atendentes (protocolo {t})."),
+    # cliente insatisfeito = risco de perder o cliente → prioridade crítica (topo da fila)
     "cliente_insatisfeito": ("atendimento", "chamado", "critica", "Alta insatisfação do cliente",
-                             "Sinto muito{nome}, entendo sua frustração. Já acionei um responsável da nossa equipe "
-                             "com prioridade máxima (protocolo {t}), e ele vai falar com você em até 1 hora. "
-                             "Enquanto isso, pode me contar o que aconteceu?"),
+                             "Sinto muito{nome}, entendo sua frustração. Vou te transferir agora para um responsável "
+                             "da nossa equipe, com prioridade (protocolo {t}). Enquanto isso, pode me contar o que "
+                             "aconteceu?"),
     "escalonamento": ("atendimento", "chamado", "critica", "Cliente pediu um responsável",
-                      "Claro{nome}, entendo. Já acionei um responsável da nossa equipe com prioridade máxima "
-                      "(protocolo {t}), e ele vai falar com você em até 1 hora. Pode me contar o que aconteceu, "
-                      "para ele já chegar sabendo do seu caso?"),
+                      "Claro{nome}, entendo. Vou te transferir agora para um responsável da nossa equipe, com "
+                      "prioridade (protocolo {t}). Pode me contar o que aconteceu, para ele já chegar sabendo do "
+                      "seu caso?"),
     "pedido_humano": ("atendimento", "chamado", "alta", "Cliente pediu atendente humano",
-                      "Claro{nome}! Já chamei um atendente da nossa equipe para continuar com você (protocolo {t}), "
-                      "e o retorno é em até 4 horas. Me conta o assunto, para ele já chegar sabendo?"),
+                      "Claro{nome}! Vou te transferir para um dos nossos atendentes (protocolo {t}). Me conta o "
+                      "assunto, para ele já chegar sabendo?"),
     "negociacao": ("comercial", "oportunidade", "alta", "Negociação de valores/condições",
-                   "Entendi{nome}! Condições especiais e descontos são definidos pelo nosso time de vendas, "
-                   "então já passei seu pedido para um consultor (protocolo {t}). Ele retorna com prioridade, "
-                   "em até 4 horas."),
+                   "Entendi{nome}! Condições especiais e descontos são definidos pelo nosso time de vendas, então "
+                   "vou te transferir para um dos nossos consultores (protocolo {t})."),
     "orcamento": ("comercial", "oportunidade", "media", "Pedido de orçamento/contratação",
-                  "Que ótimo{nome}! Registrei seu interesse e um consultor comercial vai falar com você em até "
-                  "1 dia útil para entender sua necessidade e enviar a proposta (protocolo {t})."),
+                  "Que ótimo{nome}! Vou te transferir para um dos nossos consultores, que vai entender sua "
+                  "necessidade e preparar a proposta (protocolo {t})."),
     "agendamento": ("comercial", "oportunidade", "media", "Pedido para falar com vendedor",
-                    "Combinado{nome}! Um consultor comercial vai entrar em contato em até 1 dia útil para agendar "
-                    "a conversa (protocolo {t})."),
+                    "Combinado{nome}! Vou te transferir para um dos nossos consultores comerciais (protocolo {t})."),
     "sem_cobertura_kb": (None, "chamado", "media", "Assunto não coberto pelo FAQ",
                          "Boa pergunta{nome}! Não tenho essa informação confirmada aqui e prefiro não te passar nada "
-                         "impreciso. Encaminhei para um especialista (protocolo {t}), que responde {prazo}."),
+                         "impreciso. Vou te transferir para um dos nossos atendentes, que vai te responder "
+                         "(protocolo {t})."),
     "baixa_confianca": (None, "chamado", "media", "Baixa confiança na resposta da IA",
                         "Boa pergunta{nome}! Não tenho essa informação confirmada aqui e prefiro não te passar nada "
-                        "impreciso. Encaminhei para um especialista (protocolo {t}), que responde {prazo}."),
+                        "impreciso. Vou te transferir para um dos nossos atendentes, que vai te responder "
+                        "(protocolo {t})."),
 }
 SETOR_POR_CATEGORIA = {"duvida_comercial": "comercial", "suporte_tecnico": "suporte"}
 ORDEM_URGENCIA = {u: i for i, u in enumerate(URGENCIAS)}
@@ -476,29 +504,25 @@ ORDEM_URGENCIA = {u: i for i, u in enumerate(URGENCIAS)}
 # A IA escreve o acolhimento e UMA pergunta para entender o problema; os FATOS (protocolo, setor, prazo)
 # são sempre acrescentados por regra. Se a IA falhar ou escrever algo proibido, usamos o texto pronto.
 FATOS = {
-    "financeiro": "Já encaminhei ao nosso time financeiro (protocolo {t}), que vai analisar e retornar em até 4 horas.",
-    "cancelamento_reembolso": "Já deixei seu pedido registrado para a nossa equipe (protocolo {t}), que fala com "
-                              "você {prazo}.",
-    "urgencia_tecnica": "Abri um chamado com prioridade máxima para o nosso time técnico (protocolo {t}), "
-                        "e um técnico vai falar com você em até 1 hora.",
-    "pedido_tecnico": "Já chamei um técnico do nosso time de suporte (protocolo {t}); o retorno é em até 4 horas.",
-    "compromisso": "Como isso depende do seu cenário, encaminhei para um consultor (protocolo {t}), que responde {prazo}.",
-    "contrato": "Encaminhei para a equipe comercial, que cuida dos contratos (protocolo {t}); o retorno é em até 4 horas.",
-    "cliente_insatisfeito": "Já acionei um responsável da nossa equipe com prioridade máxima (protocolo {t}), "
-                            "e ele vai falar com você em até 1 hora.",
-    "escalonamento": "Já acionei um responsável da nossa equipe com prioridade máxima (protocolo {t}), "
-                     "e ele vai falar com você em até 1 hora.",
-    "pedido_humano": "Já chamei um atendente para continuar com você (protocolo {t}); o retorno é em até 4 horas.",
-    "negociacao": "Já passei seu pedido para um consultor (protocolo {t}), que retorna com prioridade em até 4 horas.",
-    "orcamento": "Registrei seu interesse (protocolo {t}) e um consultor comercial vai falar com você em até 1 dia útil.",
-    "agendamento": "Um consultor comercial vai entrar em contato em até 1 dia útil para agendar a conversa (protocolo {t}).",
-    "sem_cobertura_kb": "Não tenho essa informação confirmada aqui, então encaminhei sua pergunta para um "
-                        "especialista (protocolo {t}), que responde {prazo}.",
-    "baixa_confianca": "Não tenho essa informação confirmada aqui, então encaminhei sua pergunta para um "
-                       "especialista (protocolo {t}), que responde {prazo}.",
-    "continuacao": "Já anexei isso ao seu protocolo {t}, e o retorno da equipe é {prazo}.",
-    "retencao": "Já acionei um responsável da nossa equipe com prioridade máxima (protocolo {t}), "
-                "e ele vai falar com você em até 1 hora.",
+    "financeiro": "Vou te transferir para o nosso time financeiro, que vai analisar a cobrança (protocolo {t}).",
+    "cancelamento_reembolso": "Já deixei seu pedido registrado e vou te transferir para um dos nossos atendentes "
+                              "(protocolo {t}).",
+    "urgencia_tecnica": "Vou te transferir agora para o nosso time técnico, com prioridade máxima (protocolo {t}).",
+    "pedido_tecnico": "Vou te transferir para um técnico do nosso time de suporte (protocolo {t}).",
+    "compromisso": "Como isso depende do seu cenário, vou te transferir para um dos nossos consultores (protocolo {t}).",
+    "contrato": "Vou te transferir para a nossa equipe comercial, que cuida dos contratos (protocolo {t}).",
+    "cliente_insatisfeito": "Vou te transferir agora para um responsável da nossa equipe, com prioridade (protocolo {t}).",
+    "escalonamento": "Vou te transferir agora para um responsável da nossa equipe, com prioridade (protocolo {t}).",
+    "pedido_humano": "Vou te transferir para um dos nossos atendentes (protocolo {t}).",
+    "negociacao": "Vou te transferir para um dos nossos consultores (protocolo {t}).",
+    "orcamento": "Vou te transferir para um dos nossos consultores, que vai preparar a proposta (protocolo {t}).",
+    "agendamento": "Vou te transferir para um dos nossos consultores comerciais (protocolo {t}).",
+    "sem_cobertura_kb": "Não tenho essa informação confirmada aqui, então vou te transferir para um dos nossos "
+                        "atendentes, que vai te responder (protocolo {t}).",
+    "baixa_confianca": "Não tenho essa informação confirmada aqui, então vou te transferir para um dos nossos "
+                       "atendentes, que vai te responder (protocolo {t}).",
+    "continuacao": "Já acrescentei isso ao seu atendimento (protocolo {t}) e estou te transferindo para a nossa equipe.",
+    "retencao": "Vou te transferir agora para um responsável da nossa equipe, com prioridade (protocolo {t}).",
 }
 SITUACOES = {
     "cliente_insatisfeito": "O cliente está insatisfeito. Um responsável humano já foi acionado com prioridade. "
@@ -642,7 +666,10 @@ def processar_mensagem(texto: str, nome: str | None = None, telefone: str | None
     # 0. protocolo da conversa (6 dígitos): o chat do site já recebe ao abrir; pelo webhook, reaproveita o
     #    protocolo recente do mesmo telefone ou abre um novo, informado logo na primeira resposta
     novo_protocolo = False
-    if not db.conversa_existe(protocolo):
+    if protocolo and re.fullmatch(r"\d{6}", protocolo) and not db.conversa_existe(protocolo):
+        # o chat já mostrou este número ao cliente (ex.: servidor reiniciado com a página aberta): mantém o mesmo
+        db.nova_conversa(nome, telefone, canal, protocolo)
+    elif not db.conversa_existe(protocolo):
         protocolo = db.protocolo_recente(telefone)
         if not protocolo:
             protocolo, novo_protocolo = db.nova_conversa(nome, telefone, canal), True
@@ -654,6 +681,26 @@ def processar_mensagem(texto: str, nome: str | None = None, telefone: str | None
         etapa("Proteção de dados", f"{' e '.join(removidos)} mascarado(s) antes da IA e do banco", "regra")
     historico = db.historico_conversa(protocolo)  # memória: últimas trocas desta conversa
     vocativo = f", {nome.split()[0]}" if nome and nome.strip() else ""
+
+    # Resposta a um menu que o próprio bot ofereceu ("1) suporte técnico, 2) serviços…" ou
+    # "suporte técnico, comercial ou financeiro?"): o cliente pode responder com o número ou a palavra.
+    opcao = escolha_de_menu(texto, historico)
+    if opcao == "servicos":
+        etapa("Menu", f"Cliente escolheu '{texto}' → serviços, planos e orçamentos", "regra")
+        texto = "Quais serviços vocês oferecem?"  # segue o fluxo normal (resposta do FAQ)
+    elif opcao:
+        etapa("Menu", f"Cliente escolheu '{texto}' → {opcao}", "regra")
+        resultado = {"categoria": "ambigua", "urgencia": "baixa", "sentimento": "neutro", "fontes": [],
+                     "motivo_transbordo": None, "setor": None, "tipo": None, "status": "aguardando_cliente",
+                     "resposta": RESPOSTA_MENU[opcao].format(nome=vocativo),
+                     "tempo_ms": int((time.perf_counter() - t0) * 1000), "motor": "regras"}
+        atendimento_id = db.salvar_atendimento({**resultado, "canal": canal, "cliente_nome": nome,
+                                                "cliente_telefone": telefone, "mensagem": texto,
+                                                "protocolo": protocolo})
+        etapa("Registro", f"Atendimento #{atendimento_id} salvo no SQLite", "regra")
+        return {**resultado, "atendimento_id": atendimento_id, "ticket_id": None, "protocolo": protocolo,
+                "etapas": etapas}
+
     if RE_SAUDACAO.fullmatch(normalizar(texto).strip(" !.,?😊🙂👋")):
         # saudação pura: boas-vindas imediatas, sem gastar chamada de IA
         etapa("Saudação", "Mensagem só de cumprimento → boas-vindas (sem IA)", "regra")

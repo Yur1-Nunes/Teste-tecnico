@@ -144,6 +144,23 @@ def rodar() -> bool:
     ok_total &= not erros
     mostrar("Pergunta de continuação", r, erros)
 
+    # menu oferecido pelo bot: o cliente responde com o número ou a palavra
+    print("\nMenu:")
+    for i, (primeira, escolha, esperado) in enumerate([
+        ("Preciso de ajuda.", "2", "respondido_ia"),           # 2 = serviços → resposta do FAQ
+        ("Preciso de ajuda.", "1", "suporte"),                 # 1 = suporte → pergunta o problema
+        ("Preciso de ajuda.", "opção 3", "financeiro"),        # 3 = pagamentos/contratos
+        ("Quero falar com alguém.", "financeiro", "financeiro"),
+    ]):
+        tel = f"+55 11 92222-{i:04d}"
+        enviar(primeira, tel)
+        r = enviar(escolha, tel)
+        ok = (r["status"] == esperado if esperado == "respondido_ia"
+              else r["status"] == "aguardando_cliente" and automation.RESPOSTA_MENU[esperado].split("{")[0] in r["resposta"])
+        erros = [] if ok else [f"'{escolha}' não foi entendido: {r['resposta'][:70]}"]
+        ok_total &= not erros
+        mostrar(f"Menu: '{primeira[:12]}' → {escolha}", r, erros)
+
     # protocolo de 6 dígitos desde a primeira mensagem
     print("\nProtocolo:")
     import re as _re
@@ -164,6 +181,12 @@ def rodar() -> bool:
     erros = [] if m and m.group(1) == rw["protocolo"] else [f"1ª resposta sem protocolo: {rw['resposta'][-80:]}"]
     ok_total &= not erros
     mostrar("1ª resposta traz protocolo", rw, erros)
+    # o chat mostrou um protocolo e o servidor foi reiniciado/zerado: mantém o mesmo número, sem repetir na resposta
+    rr = client.post("/api/mensagens", json={"mensagem": "Quais serviços vocês oferecem?", "protocolo": "654321"}).json()
+    erros = [] if rr["protocolo"] == "654321" and "protocolo de atendimento" not in rr["resposta"] else [
+        f"trocou o protocolo: {rr['protocolo']}"]
+    ok_total &= not erros
+    mostrar("Protocolo mantido após reinício", rr, erros)
 
     print("\nTodos os casos passaram." if ok_total else "\nHá casos com falha.")
     return ok_total

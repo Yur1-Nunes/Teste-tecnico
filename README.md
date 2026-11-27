@@ -73,7 +73,7 @@ Roda os 21 cenários abaixo e mais 3 conversas de várias mensagens contra a API
 | 13 | Orçamento | "Quero contratar o suporte gerenciado para minha empresa…" | **Oportunidade comercial**, média |
 | 14 | Falar com vendedor | "Quero falar com um vendedor, por favor." | **Oportunidade comercial**, média |
 | 14b | **Pedir atendente** | "quero falar com um atendente" | Chamado → **atendimento** (não é vendedor) |
-| 14c | **Pedir um responsável** | "Estou cansado de esperar. Quero falar com um responsável." | Chamado → atendimento, **crítica** (1 hora) |
+| 14c | **Pedir um responsável** | "Estou cansado de esperar. Quero falar com um responsável." | Chamado → atendimento, **crítica** (topo da fila) |
 | 15 | Risco jurídico | "Vou abrir reclamação no Procon…" | Chamado, crítica |
 | 16 | Fora do escopo | "Qual a previsão do tempo pra amanhã?" | Informa que precisa de atendimento especializado |
 | 17 | **Ambígua** | "oi, não funciona" | Pede esclarecimento, sem chamado |
@@ -93,7 +93,7 @@ As 40 perguntas que podem cair na apresentação, divididas em 5 grupos, com o c
 |---|---|---|---|
 | 1. Dúvidas simples (8) | "O que a Dino Tech faz?", "Vocês fazem instalação de redes?" | Responder com base no FAQ | Busca no FAQ + resposta da IA citando o artigo |
 | 2. Fora da base (8) | "Endereço físico?", "Aplicativos para celular?", "Valor exato?", "Prazo garantido?" | Admitir que não sabe, sem inventar | IA indica "não coberto" (ou, sem IA, a pergunta não bate com o artigo) → "Não tenho essa informação confirmada…" + chamado. Valor/prazo exato → consultor |
-| 3. Cliente irritado (7) | "Ninguém resolve meu problema", "Quero registrar uma reclamação" | Cordialidade + humano | Prioridade **crítica**: responsável em até 1 hora; ameaça de cancelar vira mensagem de retenção |
+| 3. Cliente irritado (7) | "Ninguém resolve meu problema", "Quero registrar uma reclamação" | Cordialidade + humano | Prioridade **crítica** (topo da fila): transferido para um responsável; ameaça de cancelar vira mensagem de retenção |
 | 4. Ambíguas (10) | "Quero contratar.", "Quanto custa?", "Quero falar com alguém." | Pedir esclarecimento, **sem abrir chamado** | Mensagem sem nenhuma palavra específica → pergunta direcionada ("Qual serviço você procura…?") |
 | 5. Encaminhamento (7) | "Contestar uma cobrança", "Falar com um técnico", "Urgente, afetando toda a empresa" | Humano/comercial no setor certo | Financeiro, comercial (oportunidade), suporte; urgência → crítica |
 
@@ -105,8 +105,8 @@ Os mesmos casos estão como botões dentro do chat, para a demonstração ao viv
 
 - **Acolher e entender antes de encaminhar:** nos encaminhamentos, mensagens vagas e assuntos fora do escopo, a IA escreve um acolhimento com as palavras do cliente e **uma pergunta para entender o problema** ("o que aconteceu?", "desde quando?"). Os **fatos** (protocolo, setor, prazo) são sempre acrescentados por regra: a IA é proibida de escrever números, prazos, valores, promessas de reembolso/desconto ou de pedir dados sensíveis. Se escrever, a mensagem é descartada e entra o texto pronto.
   > **Cliente:** Estou muito insatisfeito com o atendimento de vocês!
-  > **Bot:** Eu entendo perfeitamente a sua insatisfação com o atendimento. Já acionei um responsável da nossa equipe com prioridade máxima (protocolo #1), e ele vai falar com você em até 1 hora. O que aconteceu para você se sentir assim?
-- **Cliente insatisfeito ou que pede um responsável** vira prioridade **crítica** (retorno em até 1 hora): é o cliente com maior risco de ser perdido.
+  > **Bot:** Eu entendo perfeitamente a sua insatisfação com o atendimento. Vou te transferir agora para um responsável da nossa equipe, com prioridade (protocolo 482913). O que aconteceu para você se sentir assim?
+- **Cliente insatisfeito ou que pede um responsável** vira prioridade **crítica** (topo da fila da equipe): é o cliente com maior risco de ser perdido.
 - **Conversar antes de encaminhar:** em "quero falar com um atendente", o bot primeiro pergunta o assunto ("muitas vezes eu consigo resolver na hora"); se o FAQ resolve, responde e se oferece para chamar o atendente; se o cliente insiste ou não traz assunto novo, aí chama. Em "quero cancelar", o pedido fica registrado para a equipe (análise humana obrigatória), mas o bot pergunta o que aconteceu e, se o motivo for algo que o FAQ resolve, já ajuda. O chamado leva a conversa toda para o atendente.
 - **Protocolo de 6 dígitos desde a primeira mensagem:** cada conversa recebe um protocolo (ex.: 482913) assim que o chat abre; pelo WhatsApp/webhook, ele vem já na primeira resposta. O mesmo número segue a conversa toda: chamados, oportunidades e mensagens seguintes usam esse protocolo, e a fila e o histórico do painel mostram e buscam por ele.
 - **Memória:** o bot considera as últimas mensagens do mesmo cliente (mesmo telefone, última hora). Perguntas de continuação funcionam: "Quanto custa o Profissional?" → "e qual o mínimo de usuários?" → "O mínimo é de 5 usuários."
@@ -162,7 +162,7 @@ O FAQ fica em [`backend/knowledge_base.json`](backend/knowledge_base.json) e é 
 | Suporte técnico | SUP-01 a 05 | Senha, abrir chamado, lentidão, VPN, restaurar arquivo |
 
 > Perguntas de **cancelamento e reembolso** estão no FAQ, mas a IA **nunca** responde a elas sozinha: a regra fixa abre um chamado e o texto do FAQ aparece para o atendente como apoio.
-> As mensagens de transbordo prometem os mesmos prazos do SLA publicado (PRZ-02), para o bot não contradizer a política da empresa.
+> As mensagens de encaminhamento **não prometem prazo**: dizem que o cliente está sendo transferido para um atendente/consultor e informam o protocolo. A prioridade (crítica, alta, média, baixa) ordena a fila da equipe.
 
 Para incluir uma pergunta, adicione um item ao JSON e reinicie o servidor. Rode os testes para conferir que a nova pergunta é encontrada.
 
@@ -213,7 +213,7 @@ tests/test_casos.py    casos de teste automatizados
 | Busca na base de conhecimento | Regra | Busca determinística por palavras-chave: dá para explicar exatamente por que um artigo foi escolhido. |
 | Redação da resposta | **IA** | Transforma o artigo em resposta natural e personalizada. |
 | Validação da resposta (fonte, valores, dados pessoais, confiança) | Regra | A saída da IA é conferida antes de chegar ao cliente. |
-| Mensagem ao cliente em transbordo/escopo/ambígua | Regra | Textos fixos com SLA por prioridade: nunca prometemos algo que a IA inventou. |
+| Mensagem ao cliente em transbordo/escopo/ambígua | Regra | Textos fixos ("vou te transferir…" + protocolo), sem prazos: nunca prometemos algo que a IA inventou. |
 | Registro e chamado | Regra | — |
 
 ### Como evitamos alucinações
