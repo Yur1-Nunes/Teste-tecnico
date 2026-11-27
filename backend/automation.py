@@ -196,9 +196,11 @@ def nome_do_produto(p: str) -> str:
 
 
 MSG_NAO_VENDEMOS = ("Boa pergunta{nome}! A Dino Tech não vende {produto} nem outros equipamentos: não somos uma loja "
-                    "de eletrônicos. Nosso trabalho é com serviços de tecnologia para empresas: suporte técnico, "
-                    "infraestrutura de TI (redes, servidores, nuvem) e desenvolvimento de sistemas. Posso te ajudar "
-                    "com algum desses serviços?")
+                    "de eletrônicos. Nosso trabalho é com serviços de tecnologia para empresas, em três linhas: "
+                    "soluções de tecnologia (sistemas web sob medida, automação de processos, integrações e "
+                    "consultoria), infraestrutura de TI (redes, servidores, nuvem, cópias de segurança e proteção) e "
+                    "suporte técnico (atendimento remoto e presencial, manutenção preventiva e gestão de "
+                    "computadores). Posso te ajudar com algum desses serviços?")
 
 
 # Sintoma de problema técnico: com ele, a mensagem já diz o que acontece (não precisa perguntar de novo).
@@ -238,9 +240,11 @@ def esclarecimento(n: str, vocativo: str) -> str | None:
                 f"ou {'apresentam' if plural else 'apresenta'} alguma mensagem de erro?")
     if _tem(n, ["contratar", "contratacao", "servico", "servicos", "daquele"]):
         # serviço não especificado: pergunta qual, sem citar preços
-        return (f"Será um prazer ajudar{vocativo}! Você poderia informar qual serviço da Dino Tech gostaria de "
-                "contratar: suporte técnico, infraestrutura de TI (redes, servidores, nuvem) ou desenvolvimento de "
-                "sistemas? Assim eu direciono sua solicitação corretamente.")
+        return (f"Será um prazer ajudar{vocativo}! Qual serviço da Dino Tech você gostaria de contratar: "
+                "1) Soluções de tecnologia (sistemas web sob medida, automação de processos, integrações e "
+                "consultoria); 2) Infraestrutura de TI (redes, servidores, nuvem, cópias de segurança e proteção); "
+                "ou 3) Suporte técnico (atendimento remoto e presencial, manutenção preventiva e gestão de "
+                "computadores)? Assim eu direciono sua solicitação corretamente.")
     if _tem(n, ["custa", "preco", "valor", "valores", "quanto"]):
         return (f"Posso te ajudar com valores{vocativo}! Você quer saber dos planos de suporte (por usuário), "
                 "do atendimento avulso ou de um projeto específico?")
@@ -525,16 +529,17 @@ OPCOES_MENU = [  # menu de assuntos: (opção, padrão aceito como resposta)
     ("financeiro", r"(opcao )?(3|tres|financeiro|pagamentos?|contratos?|fatura|cobranca)"),
 ]
 # menu "qual serviço você gostaria de contratar?" → a escolha vira uma pergunta que o FAQ responde
-OPCOES_SERVICO = [
+OPCOES_SERVICO = [  # mesma ordem das três linhas de atuação (FAQ SRV-01)
+    ("Como funciona o orçamento de projetos?",
+     r"(opcao )?(1|um|solucoes?( de tecnologia)?|desenvolvimento( de sistemas?)?|sistemas?( web)?( sob medida)?|"
+     r"software|automacao( de processos)?|integracao|integracoes|consultoria)"),
+    ("Como funciona o orçamento de projetos?",
+     r"(opcao )?(2|dois|infra(estrutura)?( de ti)?|redes?|servidor(es)?|nuvem|cloud|backup|copias? de seguranca)"),
     ("Quanto custam os planos de suporte?",
-     r"(opcao )?(1|um|suporte( tecnico)?( gerenciado)?|tecnico|help ?desk)"),
-    ("Como funciona o orçamento de projetos?",
-     r"(opcao )?(2|dois|infra(estrutura)?( de ti)?|redes?|servidor(es)?|nuvem|cloud)"),
-    ("Como funciona o orçamento de projetos?",
-     r"(opcao )?(3|tres|desenvolvimento( de sistemas?)?|sistemas?( sob medida)?|software|automacao)"),
+     r"(opcao )?(3|tres|suporte( tecnico)?( gerenciado)?|tecnico|help ?desk|manutencao( preventiva)?)"),
 ]
 MARCAS_MENU = {"1) suporte tecnico": OPCOES_MENU, "suporte tecnico, comercial ou financeiro": OPCOES_MENU,
-               "gostaria de contratar: suporte tecnico": OPCOES_SERVICO}
+               "gostaria de contratar: 1) solucoes de tecnologia": OPCOES_SERVICO}
 
 
 def escolha_de_menu(texto: str, historico: list[dict]) -> str | None:
@@ -598,8 +603,8 @@ MSG_AMBIGUA = ("Olá{nome}! Quero te ajudar, mas preciso de um pouco mais de det
                "1) suporte técnico ou abrir um chamado, 2) conhecer nossos serviços, planos e orçamentos, ou "
                "3) ajuda com pagamentos e contratos? Pode descrever o que aconteceu.")
 MSG_FORA_ESCOPO = ("Esse assunto não faz parte dos serviços da Dino Tech, então precisa de um atendimento "
-                   "especializado de outra área. Nosso foco é tecnologia: soluções e sistemas, infraestrutura de TI "
-                   "e suporte técnico. Posso te ajudar com algo nesse sentido?")
+                   "especializado de outra área. Atuamos em três linhas: soluções de tecnologia, infraestrutura de "
+                   "TI e suporte técnico. Posso te ajudar com algo nesse sentido?")
 # ameaça de cancelar por insatisfação: o objetivo é reter o cliente, não "registrar o pedido"
 MSG_RETENCAO = ("Entendi sua solicitação{nome}. Sinto muito pela experiência. Como cancelamento e reembolso "
                 "precisam de análise da equipe responsável, já registrei seu pedido e vou te transferir para um "
@@ -772,8 +777,9 @@ def conversar(situacao: str, texto: str, nome: str | None, historico: list[dict]
     """Acolhimento + pergunta escritos pela IA, validados por regra. None = usar o texto pronto."""
     if situacao == "fora_escopo":
         # lista curta e sem números (a IA copiaria "1) 2) 3)" e a validação rejeitaria)
-        servicos = ("sistemas sob medida, automação de processos, integrações, consultoria em tecnologia, redes, "
-                    "servidores, nuvem, cópias de segurança, suporte técnico remoto e presencial")
+        servicos = ("sistemas web sob medida, automação de processos, integrações, consultoria, redes, servidores, "
+                    "nuvem, cópias de segurança, proteção, atendimento técnico remoto e presencial, manutenção "
+                    "preventiva, gestão de computadores")
         desc = SITUACOES[situacao].format(servicos=servicos)
     else:
         desc = SITUACOES[situacao]
