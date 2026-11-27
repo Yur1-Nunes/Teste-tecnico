@@ -426,7 +426,8 @@ def redigir_resposta(texto: str, nome: str | None, artigos: list[dict],
         return r, "gemini"
     # Reserva sem IA: devolve o trecho literal do artigo que trata da pergunta (zero risco de alucinação).
     a = artigos[0]
-    if cobertura(texto, a) <= 0.5:
+    fracao, casou = cobertura(texto, a)
+    if fracao <= 0.5 and casou < 2:  # ex.: "aplicativos para celular" só casa "desenvolv" com o artigo de sistemas
         # o artigo é de um assunto parecido, mas não responde ao que foi perguntado (ex.: "aplicativos para celular")
         return {"coberto": False, "confianca": 0.0, "resposta": "", "fontes": []}, "regras"
     saud = "" if historico else (f"Olá, {nome.split()[0]}! " if nome else "Olá! ")
@@ -450,13 +451,15 @@ PALAVRAS_VAZIAS = {"qual", "quais", "como", "voces", "voce", "para", "pelo", "pe
                    "empresa", "voce"}
 
 
-def cobertura(pergunta: str, artigo: dict) -> float:
-    """Fração das palavras importantes da pergunta que aparecem no artigo (texto, pergunta ou palavras-chave)."""
+def cobertura(pergunta: str, artigo: dict) -> tuple[float, int]:
+    """(fração, quantidade) das palavras importantes da pergunta que aparecem no artigo
+    (texto, pergunta ou palavras-chave)."""
     radicais = {p[:4] for p in re.findall(r"\w{4,}", normalizar(pergunta)) if p not in PALAVRAS_VAZIAS}
     if not radicais:
-        return 1.0
+        return 1.0, 0
     base = normalizar(" ".join([artigo["conteudo"], artigo["pergunta"], " ".join(artigo["palavras_chave"])]))
-    return sum(r in base for r in radicais) / len(radicais)
+    casou = sum(r in base for r in radicais)
+    return casou / len(radicais), casou
 
 
 def trecho_relevante(pergunta: str, conteudo: str, maximo: int = 3) -> str:
@@ -792,6 +795,16 @@ def regra_de_encaminhamento(n: str, texto: str, cls: dict) -> tuple[str | None, 
 
 # ------------------------------------------------------- fluxo principal
 
+def sem_protocolo_repetido(resposta: str | None, protocolo: str, historico: list[dict]) -> str | None:
+    """Se o bot já informou o protocolo antes nesta conversa, tira o "(protocolo 123456)" da nova mensagem."""
+    if not resposta or not any(protocolo in (h.get("resposta") or "") for h in historico):
+        return resposta
+    texto = re.sub(rf"\s*\(protocolo {protocolo}\)", "", resposta)
+    texto = re.sub(rf"\s*Seu protocolo de atendimento é {protocolo}\.", "", texto)
+    texto = re.sub(r"\s+([,.;:])", r"\1", texto)  # "atendimento ." → "atendimento."
+    return texto.strip()
+
+
 def _com_protocolo(resposta: str, protocolo: str) -> str:
     """Garante que a mensagem informa o protocolo (usado na primeira resposta da conversa)."""
     return resposta if protocolo in resposta else f"{resposta}\n\nSeu protocolo de atendimento é {protocolo}."
@@ -864,7 +877,7 @@ def processar_mensagem(texto: str, nome: str | None = None, telefone: str | None
     aberto_fecho = db.chamado_aberto_da_conversa(protocolo) if historico else None
     if (texto and RE_ENCERRAMENTO.fullmatch(normalizar(texto).strip(" !.,?😊🙂👍"))
             and (aberto_fecho or any(p in ultima_bot for p in PERGUNTAS_DE_FECHO))):
-        resposta = (f"Combinado{vocativo}! Seu atendimento (protocolo {protocolo}) já está com a nossa equipe e um "
+        resposta = (f"Combinado{vocativo}! Seu atendimento já está com a nossa equipe e um "
                     "atendente vai falar com você por aqui. Obrigado pela paciência!" if aberto_fecho else
                     f"Combinado{vocativo}! Se precisar de algo mais, é só chamar por aqui. Obrigado pelo contato! 😊")
         etapa("Encerramento", "Cliente disse que não precisa de mais nada → despedida (sem IA)", "regra")
@@ -1151,6 +1164,11 @@ def processar_mensagem(texto: str, nome: str | None = None, telefone: str | None
         nome_tipo = "Oportunidade comercial" if tipo == "oportunidade" else "Chamado"
         etapa(nome_tipo, f"{nome_tipo} do protocolo {protocolo} → setor {setor} (prioridade {prioridade})", "regra")
         db.atualizar_resposta(atendimento_id, resultado["resposta"])
+    # o protocolo é informado uma única vez na conversa: se já foi dito antes, não repete
+    sem_repeticao = sem_protocolo_repetido(resultado.get("resposta"), protocolo, historico)
+    if sem_repeticao != resultado.get("resposta"):
+        resultado["resposta"] = sem_repeticao
+        db.atualizar_resposta(atendimento_id, sem_repeticao)
     etapa("Registro", f"Atendimento #{atendimento_id} salvo no SQLite", "regra")
 
     return {**resultado, "atendimento_id": atendimento_id, "ticket_id": ticket_id, "protocolo": protocolo,

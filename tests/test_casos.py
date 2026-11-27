@@ -156,8 +156,10 @@ def rodar() -> bool:
         erros.append("cancelamento sem chamado para análise humana")
     if r2["status"] != "respondido_ia":
         erros.append(f"motivo do cancelamento não foi respondido: {r2['status']}")
-    if r1["protocolo"] not in r2["resposta"]:
+    if "continua aberto" not in r2["resposta"]:
         erros.append("não lembrou que o pedido continua com a equipe")
+    if r1["protocolo"] in r2["resposta"]:
+        erros.append("repetiu o protocolo (já informado na mensagem anterior)")
     ok_total &= not erros
     mostrar("Cancelar → motivo resolvível", r2, erros)
 
