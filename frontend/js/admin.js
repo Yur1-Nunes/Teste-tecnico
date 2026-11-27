@@ -17,7 +17,7 @@ const toast = (msg) => {
 
 const ROTULOS = {
   duvida_comercial: "Dúvida comercial", suporte_tecnico: "Suporte técnico", reclamacao: "Reclamação",
-  cancelamento_reembolso: "Cancelamento/reembolso", fora_escopo: "Fora de escopo", ambigua: "Ambígua/incompleta",
+  cancelamento_reembolso: "Cancelamento/reembolso", fora_escopo: "Fora de escopo", ambigua: "Ambígua/incompleta", elogio: "Elogio",
   respondido_ia: "Respondido pela IA", transbordo_humano: "Aguardando humano", resolvido_humano: "Resolvido por humano",
   aguardando_cliente: "Aguardando cliente", critica: "Crítica", alta: "Alta", media: "Média", baixa: "Baixa",
   aberto: "Aberto", em_atendimento: "Em atendimento", resolvido: "Resolvido",

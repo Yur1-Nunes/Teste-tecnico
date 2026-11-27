@@ -235,6 +235,26 @@ def rodar() -> bool:
     ok_total &= not erros
     mostrar("Registro guarda a mensagem do cliente", r, erros)
 
+    # elogio: agradece sem abrir chamado; elogio com problema/pedido segue o fluxo normal
+    print("\nElogios:")
+    for i, (msg, categoria, status) in enumerate([
+        ("Você são ótimos, excelente empresa", "elogio", "respondido_ia"),
+        ("Parabéns pelo atendimento!", "elogio", "respondido_ia"),
+        ("Não estou satisfeito, o sistema caiu", "reclamacao", "transbordo_humano"),
+        ("O atendimento foi excelente mas o sistema caiu de novo", None, None),
+        ("Vocês são ótimos, quero contratar o suporte", "duvida_comercial", "encaminhado_comercial"),
+    ]):
+        r = enviar(msg, f"+55 11 92222-03{i:02d}")
+        erros = []
+        if categoria and (r["categoria"], r["status"]) != (categoria, status):
+            erros.append(f"esperado {categoria}/{status}, veio {r['categoria']}/{r['status']}")
+        if categoria is None and r["categoria"] == "elogio":
+            erros.append("elogio com problema foi tratado só como elogio")
+        if categoria == "elogio" and r["ticket_id"]:
+            erros.append("elogio abriu chamado")
+        ok_total &= not erros
+        mostrar(f"Elogio: {msg[:40]}", r, erros)
+
     # caso real: "poderia me direcionar" → pede o setor; após a triagem, "h" não é assunto
     tel = "+55 11 92222-0101"
     rd = enviar("poderia me direcionar", tel)

@@ -102,7 +102,8 @@ TERMOS_HUMANO = ["atendente", "atendentes", "algum humano", "falar com uma pesso
 TERMOS_IRRITACAO = ["absurdo", "pessimo", "pessima", "ridiculo", "vergonha", "lixo", "palhacada", "descaso",
                     "inaceitavel", "horrivel", "nunca mais", "to cansado", "estou cansado", "revoltado",
                     "incompetente", "porcaria", "raiva", "indignado", "insatisfeito", "insatisfeita",
-                    "insatisfacao", "ninguem resolve", "ninguem resolveu", "nao resolvem", "continua sem solucao",
+                    "insatisfacao", "nao estou satisfeito", "nao estou satisfeita", "nao fiquei satisfeito",
+                    "nao fiquei satisfeita", "nada satisfeito", "nada satisfeita", "ninguem resolve", "ninguem resolveu", "nao resolvem", "continua sem solucao",
                     "sem solucao", "nao sabem trabalhar", "perdendo dinheiro", "varias vezes", "de novo esse",
                     "cansado de esperar", "cansada de esperar", "registrar uma reclamacao", "fazer uma reclamacao",
                     "quero reclamar", "abrir uma reclamacao", "se voces nao resolverem", "se nao resolverem",
@@ -112,6 +113,28 @@ TERMOS_IRRITACAO = ["absurdo", "pessimo", "pessima", "ridiculo", "vergonha", "li
                     "dificuldade de falar", "dificuldade para falar", "muita dificuldade", "nao consigo falar com",
                     "ninguem atende", "ninguem me atende", "ninguem responde", "ninguem me responde",
                     "esperando ha", "to esperando", "estou esperando", "demora demais", "demorando demais"]
+# Elogio ("Vocês são ótimos, excelente empresa"): agradece e registra, sem abrir chamado.
+TERMOS_ELOGIO = ["otimo", "otimos", "otima", "otimas", "excelente", "excelentes", "parabens", "muito bom", "muito boa",
+                 "muito bons", "adorei", "amei", "gostei", "maravilhoso", "maravilhosa", "maravilhosos", "incrivel",
+                 "incriveis", "sensacional", "nota 10", "nota dez", "recomendo", "melhor empresa", "show de bola",
+                 "top demais", "satisfeito", "satisfeita", "elogiar", "elogio", "agradecer", "muito obrigado",
+                 "muito obrigada", "bom atendimento", "otimo atendimento", "atendimento excelente", "fantastico",
+                 "fantasticos", "eficiente", "eficientes", "atenciosos", "atencioso", "atenciosa", "rapidos"]
+RE_NEGA_ELOGIO = re.compile(r"\b(nao|nada|nem|nunca|menos|mas|porem|so que|pena)\b")
+MSG_ELOGIO = ("Muito obrigado pelo elogio{nome}! 😊 Ficamos muito felizes em saber disso, e vou registrar seu "
+              "feedback para a nossa equipe. Posso te ajudar com mais alguma coisa?")
+
+
+def eh_elogio(n: str) -> bool:
+    """Mensagem que só elogia: tem termo de elogio, não pergunta, não traz problema nem pedido."""
+    if not _tem(n, TERMOS_ELOGIO) or "?" in n or RE_NEGA_ELOGIO.search(n):
+        return False
+    outros = (TERMOS_IRRITACAO + TERMOS_JURIDICOS + TERMOS_FINANCEIRO + TERMOS_CANCELAMENTO + TERMOS_CONTRATO
+              + TERMOS_HUMANO + TERMOS_ESCALONAMENTO + TERMOS_URGENCIA + TERMOS_NEGOCIACAO + TERMOS_ORCAMENTO
+              + TERMOS_AGENDAMENTO + TERMOS_TECNICO + SINTOMAS)
+    return not _tem(n, [t for t in outros if t not in ("insatisfeito", "insatisfeita")]) and "insatisf" not in n
+
+
 RE_SAUDACAO = re.compile(r"(oi+e?|ola|opa|e ai|eai|bom dia|boa tarde|boa noite|hello|hey)"
                          r"(,? (tudo bem|tudo bom|td bem|como vai))?|tudo bem|tudo bom")
 TERMOS_FORA_ESCOPO = ["previsao do tempo", "futebol", "receita de", "piada", "capital da", "filme",
@@ -902,6 +925,21 @@ def processar_mensagem(texto: str, nome: str | None = None, telefone: str | None
                      "motivo_transbordo": None, "setor": None, "tipo": None,
                      "status": "transbordo_humano" if aberto_fecho else "respondido_ia", "resposta": resposta,
                      "tempo_ms": int((time.perf_counter() - t0) * 1000), "motor": "regras"}
+        atendimento_id = db.salvar_atendimento({**resultado, "canal": canal, "cliente_nome": nome,
+                                                "cliente_telefone": telefone, "mensagem": mensagem_cliente,
+                                                "protocolo": protocolo})
+        etapa("Registro", f"Atendimento #{atendimento_id} salvo no SQLite", "regra")
+        return {**resultado, "atendimento_id": atendimento_id, "ticket_id": None, "protocolo": protocolo,
+                "etapas": etapas}
+
+    if texto and eh_elogio(normalizar(texto)):
+        etapa("Elogio", "Cliente elogiou → agradece e registra o feedback (sem IA, sem chamado)", "regra")
+        resultado = {"categoria": "elogio", "urgencia": "baixa", "sentimento": "positivo", "fontes": [],
+                     "motivo_transbordo": None, "setor": None, "tipo": None, "status": "respondido_ia",
+                     "resposta": MSG_ELOGIO.format(nome=vocativo),
+                     "tempo_ms": int((time.perf_counter() - t0) * 1000), "motor": "regras"}
+        if novo_protocolo:
+            resultado["resposta"] = _com_protocolo(resultado["resposta"], protocolo)
         atendimento_id = db.salvar_atendimento({**resultado, "canal": canal, "cliente_nome": nome,
                                                 "cliente_telefone": telefone, "mensagem": mensagem_cliente,
                                                 "protocolo": protocolo})
