@@ -120,6 +120,27 @@ def rodar() -> bool:
     ok_total &= not erros
     mostrar("Pergunta de continuação", r, erros)
 
+    # protocolo de 6 dígitos desde a primeira mensagem
+    print("\nProtocolo:")
+    import re as _re
+    p = client.post("/api/conversas", json={"nome": "Teste"}).json()["protocolo"]
+    r1 = client.post("/api/mensagens", json={"mensagem": "Quanto custa o plano Profissional?", "protocolo": p}).json()
+    r2 = client.post("/api/mensagens", json={"mensagem": "Quero cancelar o contrato", "protocolo": p}).json()
+    erros = []
+    if not _re.fullmatch(r"\d{6}", p):
+        erros.append(f"protocolo do chat não tem 6 dígitos: {p}")
+    if r1["protocolo"] != p or r2["protocolo"] != p:
+        erros.append("a conversa mudou de protocolo")
+    if p not in r2["resposta"]:
+        erros.append("mensagem do chamado não informa o protocolo da conversa")
+    ok_total &= not erros
+    mostrar("Chat: mesmo protocolo", r2, erros)
+    rw = enviar("Vocês fazem instalação de redes?", "+55 11 93333-0001")  # sem protocolo (como no webhook)
+    m = _re.search(r"protocolo de atendimento é (\d{6})", rw["resposta"])
+    erros = [] if m and m.group(1) == rw["protocolo"] else [f"1ª resposta sem protocolo: {rw['resposta'][-80:]}"]
+    ok_total &= not erros
+    mostrar("1ª resposta traz protocolo", rw, erros)
+
     print("\nTodos os casos passaram." if ok_total else "\nHá casos com falha.")
     return ok_total
 

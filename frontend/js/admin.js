@@ -112,7 +112,7 @@ function cardTicket(t) {
   const done = t.status === "resolvido";
   return `<article class="card ticket p-${t.prioridade} ${done ? "done" : ""}" data-id="${t.id}">
     <div class="ticket-top">
-      <b>#${t.id} · ${esc(t.cliente_nome || "Cliente")}</b>
+      <b>Protocolo ${esc(t.protocolo || "—")} · ${esc(t.cliente_nome || "Cliente")}</b>
       <span class="chip ${t.prioridade}">${rot(t.prioridade)}</span>
       ${t.tipo === "oportunidade" ? '<span class="chip oport">💼 Oportunidade comercial</span>' : ""}
       <span class="chip setor">→ ${rot(t.setor)}</span>
@@ -157,12 +157,12 @@ function renderHistorico() {
   const st = $("#fStatus").value;
   const lista = historico.filter(
     (a) => (!cat || a.categoria === cat) && (!st || a.status === st) &&
-      (!q || `${a.mensagem} ${a.cliente_nome} ${a.resposta}`.toLowerCase().includes(q))
+      (!q || `${a.mensagem} ${a.cliente_nome} ${a.resposta} ${a.protocolo}`.toLowerCase().includes(q))
   );
   $("#contagem").textContent = `${lista.length} de ${historico.length} atendimentos`;
   $("#tabela").innerHTML = lista.length
     ? lista.map((a) => `<tr onclick="abrirDetalhe(${a.id})">
-        <td>#${a.id}</td><td>${dataHora(a.criado_em)}</td>
+        <td>${esc(a.protocolo || "—")}</td><td>${dataHora(a.criado_em)}</td>
         <td>${esc(a.cliente_nome || "—")}<br><small style="color:var(--muted)">${esc(a.cliente_telefone || "")}</small></td>
         <td><div class="clip">${esc(a.mensagem)}</div></td>
         <td>${rot(a.categoria)}</td>
@@ -173,7 +173,7 @@ function renderHistorico() {
 function abrirDetalhe(id) {
   const a = historico.find((x) => x.id === id);
   $("#detalhe").innerHTML = `
-    <dt>Atendimento</dt><dd>#${a.id} · ${dataHora(a.criado_em)} · ${esc(a.canal)}</dd>
+    <dt>Protocolo</dt><dd>${esc(a.protocolo || "—")} · ${dataHora(a.criado_em)} · ${esc(a.canal)}</dd>
     <dt>Cliente</dt><dd>${esc(a.cliente_nome || "—")} · ${esc(a.cliente_telefone || "—")}</dd>
     <dt>Mensagem</dt><dd>${esc(a.mensagem)}</dd>
     <dt>Categoria</dt><dd>${rot(a.categoria)}</dd>
@@ -187,7 +187,7 @@ function abrirDetalhe(id) {
   $("#modal").classList.add("open");
 }
 function exportarCSV() {
-  const cols = ["id", "criado_em", "canal", "cliente_nome", "cliente_telefone", "mensagem", "categoria", "urgencia", "sentimento", "status", "motivo_transbordo", "resposta"];
+  const cols = ["protocolo", "id", "criado_em", "canal", "cliente_nome", "cliente_telefone", "mensagem", "categoria", "urgencia", "sentimento", "status", "motivo_transbordo", "resposta"];
   const csv = [cols.join(";"), ...historico.map((a) => cols.map((c) => `"${String(a[c] ?? "").replace(/"/g, '""')}"`).join(";"))].join("\n");
   const link = document.createElement("a");
   link.href = URL.createObjectURL(new Blob(["﻿" + csv], { type: "text/csv" }));

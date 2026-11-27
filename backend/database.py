@@ -51,14 +51,26 @@ def init_db():
                 setor           TEXT NOT NULL DEFAULT 'atendimento',
                 tipo            TEXT NOT NULL DEFAULT 'chamado'
             );
+            -- uma conversa = um protocolo de atendimento de 6 dígitos, informado ao cliente logo no início
+            CREATE TABLE IF NOT EXISTS conversas (
+                protocolo       TEXT PRIMARY KEY,
+                criado_em       TEXT NOT NULL,
+                canal           TEXT,
+                cliente_nome    TEXT,
+                cliente_telefone TEXT
+            );
             """
         )
-        # migração de bancos criados antes das colunas setor/tipo
+        # migração de bancos criados antes das colunas novas
         colunas = {r["name"] for r in c.execute("PRAGMA table_info(tickets)")}
         if "setor" not in colunas:
             c.execute("ALTER TABLE tickets ADD COLUMN setor TEXT NOT NULL DEFAULT 'atendimento'")
         if "tipo" not in colunas:
             c.execute("ALTER TABLE tickets ADD COLUMN tipo TEXT NOT NULL DEFAULT 'chamado'")
+        if "protocolo" not in colunas:
+            c.execute("ALTER TABLE tickets ADD COLUMN protocolo TEXT")
+        if "protocolo" not in {r["name"] for r in c.execute("PRAGMA table_info(atendimentos)")}:
+            c.execute("ALTER TABLE atendimentos ADD COLUMN protocolo TEXT")
 
 
 def _now():
@@ -69,27 +81,64 @@ def salvar_atendimento(d: dict) -> int:
     with _conn() as c:
         cur = c.execute(
             """INSERT INTO atendimentos (criado_em, canal, cliente_nome, cliente_telefone, mensagem,
-               categoria, urgencia, sentimento, resposta, status, motivo_transbordo, fontes, motor, tempo_ms)
-               VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+               categoria, urgencia, sentimento, resposta, status, motivo_transbordo, fontes, motor, tempo_ms,
+               protocolo)
+               VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
             (
                 _now(), d["canal"], d.get("cliente_nome"), d.get("cliente_telefone"), d["mensagem"],
                 d["categoria"], d["urgencia"], d.get("sentimento"), d.get("resposta"), d["status"],
                 d.get("motivo_transbordo"), json.dumps(d.get("fontes", [])), d.get("motor"), d.get("tempo_ms"),
+                d.get("protocolo"),
             ),
         )
         return cur.lastrowid
 
 
 def criar_ticket(atendimento_id: int, prioridade: str, motivo: str, resumo: str, resposta_sugerida: str | None,
-                 setor: str = "atendimento", tipo: str = "chamado") -> int:
+                 setor: str = "atendimento", tipo: str = "chamado", protocolo: str | None = None) -> int:
     """tipo: 'chamado' (atendimento humano) ou 'oportunidade' (lead para o comercial)."""
     with _conn() as c:
         cur = c.execute(
             """INSERT INTO tickets (atendimento_id, criado_em, atualizado_em, prioridade, motivo, resumo,
-               resposta_sugerida, setor, tipo) VALUES (?,?,?,?,?,?,?,?,?)""",
-            (atendimento_id, _now(), _now(), prioridade, motivo, resumo, resposta_sugerida, setor, tipo),
+               resposta_sugerida, setor, tipo, protocolo) VALUES (?,?,?,?,?,?,?,?,?,?)""",
+            (atendimento_id, _now(), _now(), prioridade, motivo, resumo, resposta_sugerida, setor, tipo, protocolo),
         )
         return cur.lastrowid
+
+
+# ------------------------------------------------------------------ protocolo (conversa)
+
+def nova_conversa(nome: str | None = None, telefone: str | None = None, canal: str = "whatsapp") -> str:
+    """Abre uma conversa e devolve um protocolo de 6 dígitos que ainda não foi usado."""
+    import secrets
+    with _conn() as c:
+        while True:
+            protocolo = str(secrets.randbelow(900000) + 100000)  # 100000 a 999999
+            if not c.execute("SELECT 1 FROM conversas WHERE protocolo=?", (protocolo,)).fetchone():
+                break
+        c.execute("INSERT INTO conversas (protocolo, criado_em, canal, cliente_nome, cliente_telefone) "
+                  "VALUES (?,?,?,?,?)", (protocolo, _now(), canal, nome, telefone))
+    return protocolo
+
+
+def conversa_existe(protocolo: str | None) -> bool:
+    if not protocolo:
+        return False
+    with _conn() as c:
+        return c.execute("SELECT 1 FROM conversas WHERE protocolo=?", (protocolo,)).fetchone() is not None
+
+
+def protocolo_recente(telefone: str | None, minutos: int = 240) -> str | None:
+    """Protocolo da conversa mais recente deste telefone (ex.: mensagens que chegam pelo webhook)."""
+    if not telefone:
+        return None
+    with _conn() as c:
+        r = c.execute("""SELECT protocolo FROM atendimentos WHERE cliente_telefone=? AND protocolo IS NOT NULL
+                         AND criado_em >= ? ORDER BY id DESC LIMIT 1""", (telefone, _desde(minutos))).fetchone()
+        if not r:
+            r = c.execute("""SELECT protocolo FROM conversas WHERE cliente_telefone=? AND criado_em >= ?
+                             ORDER BY criado_em DESC LIMIT 1""", (telefone, _desde(minutos))).fetchone()
+    return r["protocolo"] if r else None
 
 
 def atualizar_resposta(atendimento_id: int, resposta: str):
@@ -101,26 +150,23 @@ def _desde(minutos: int) -> str:
     return (datetime.now() - timedelta(minutes=minutos)).isoformat(timespec="seconds")
 
 
-def historico_cliente(telefone: str | None, minutos: int = 60, limite: int = 4) -> list[dict]:
-    """Últimas trocas do mesmo cliente (memória da conversa), da mais antiga para a mais recente."""
-    if not telefone:
+def historico_conversa(protocolo: str | None, limite: int = 4) -> list[dict]:
+    """Últimas trocas da conversa (memória), da mais antiga para a mais recente."""
+    if not protocolo:
         return []
     with _conn() as c:
-        rows = c.execute(
-            """SELECT mensagem, resposta FROM atendimentos WHERE cliente_telefone=? AND criado_em >= ?
-               ORDER BY id DESC LIMIT ?""", (telefone, _desde(minutos), limite)).fetchall()
+        rows = c.execute("""SELECT mensagem, resposta FROM atendimentos WHERE protocolo=?
+                            ORDER BY id DESC LIMIT ?""", (protocolo, limite)).fetchall()
     return [dict(r) for r in rows][::-1]
 
 
-def chamado_aberto_do_cliente(telefone: str | None, minutos: int = 240) -> dict | None:
-    """Chamado/oportunidade ainda não resolvido do mesmo cliente, aberto nas últimas horas."""
-    if not telefone:
+def chamado_aberto_da_conversa(protocolo: str | None) -> dict | None:
+    """Chamado/oportunidade ainda não resolvido desta conversa."""
+    if not protocolo:
         return None
     with _conn() as c:
-        r = c.execute(
-            """SELECT t.* FROM tickets t JOIN atendimentos a ON a.id = t.atendimento_id
-               WHERE a.cliente_telefone = ? AND t.status != 'resolvido' AND t.criado_em >= ?
-               ORDER BY t.id DESC LIMIT 1""", (telefone, _desde(minutos))).fetchone()
+        r = c.execute("""SELECT * FROM tickets WHERE protocolo = ? AND status != 'resolvido'
+                         ORDER BY id DESC LIMIT 1""", (protocolo,)).fetchone()
     return dict(r) if r else None
 
 
@@ -208,4 +254,5 @@ def metricas() -> dict:
 
 def limpar_tudo():
     with _conn() as c:
-        c.executescript("DELETE FROM tickets; DELETE FROM atendimentos; DELETE FROM sqlite_sequence;")
+        c.executescript("DELETE FROM tickets; DELETE FROM atendimentos; DELETE FROM conversas; "
+                        "DELETE FROM sqlite_sequence;")

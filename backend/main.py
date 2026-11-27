@@ -23,6 +23,13 @@ class MensagemIn(BaseModel):
     nome: str | None = None
     telefone: str | None = None
     canal: str = "whatsapp"
+    protocolo: str | None = None  # protocolo da conversa (recebido em POST /api/conversas)
+
+
+class ConversaIn(BaseModel):
+    nome: str | None = None
+    telefone: str | None = None
+    canal: str = "whatsapp"
 
 
 class TicketUpdate(BaseModel):
@@ -42,9 +49,15 @@ def status():
     return {"ok": True, "motor_ia": motor}
 
 
+@app.post("/api/conversas")
+def iniciar_conversa(c: ConversaIn):
+    """Abre uma conversa e devolve o protocolo de 6 dígitos (o chat mostra já na primeira mensagem)."""
+    return {"protocolo": db.nova_conversa(c.nome, c.telefone, c.canal)}
+
+
 @app.post("/api/mensagens")
 def receber_mensagem(m: MensagemIn):
-    return automation.processar_mensagem(m.mensagem, m.nome, m.telefone, m.canal)
+    return automation.processar_mensagem(m.mensagem, m.nome, m.telefone, m.canal, m.protocolo)
 
 
 @app.post("/webhook/whatsapp")

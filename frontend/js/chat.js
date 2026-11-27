@@ -70,19 +70,22 @@ async function enviar(texto) {
   body.appendChild(typing);
   body.scrollTop = body.scrollHeight;
   try {
+    if (!protocolo) await iniciarConversa();
     const res = await fetch("/api/mensagens", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         mensagem: texto,
         nome: $("#nome").value.trim() || null,
-        // sem telefone, usa um identificador da sessão para o bot lembrar da conversa
-        telefone: $("#telefone").value.trim() || sessao,
+        telefone: $("#telefone").value.trim() || null,
         canal: "whatsapp",
+        protocolo, // a conversa é identificada pelo protocolo (memória e chamados)
       }),
     });
     if (!res.ok) throw new Error(res.status);
-    respostaBot(await res.json());
+    const r = await res.json();
+    protocolo = r.protocolo || protocolo;
+    respostaBot(r);
   } catch (e) {
     bolha("⚠️ Não foi possível conectar ao servidor. Ele está rodando? (uvicorn backend.main:app)", "sys");
   } finally {
@@ -118,13 +121,29 @@ if (location.hash === "#chat-trace") document.body.classList.add("show-trace");
 // roda do mouse rola a fileira de casos de teste na horizontal
 $("#quick").addEventListener("wheel", (e) => { if (e.deltaY) { e.preventDefault(); e.currentTarget.scrollLeft += e.deltaY; } }, { passive: false });
 
-// Nome e telefone ficam em branco para a pessoa preencher. Sem telefone, cada conversa ganha um
-// identificador próprio (o bot lembra das mensagens anteriores e mantém um protocolo por assunto).
-const novaSessao = () => `web-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
-let sessao = novaSessao();
+// Protocolo de atendimento (6 dígitos): gerado pelo servidor ao abrir a conversa e mostrado já na
+// primeira mensagem. Todas as mensagens seguintes (e os chamados abertos) usam o mesmo número.
+let protocolo = null;
+async function iniciarConversa() {
+  try {
+    const res = await fetch("/api/conversas", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ nome: $("#nome").value.trim() || null, telefone: $("#telefone").value.trim() || null }),
+    });
+    protocolo = (await res.json()).protocolo;
+    $("#boasVindas").innerHTML =
+      `Olá! 👋 Sou o assistente virtual da Dino Tech.\nSeu protocolo de atendimento é <b>${esc(protocolo)}</b>.\n` +
+      `Como posso ajudar?<time>${hora()}</time>`;
+  } catch {
+    // servidor fora do ar: o protocolo será criado na primeira mensagem
+  }
+}
 function novaConversa() {
-  sessao = novaSessao();
-  body.querySelectorAll(".msg:not(:first-child), .typing").forEach((el) => el.remove());
+  body.querySelectorAll(".msg:not(#boasVindas), .typing").forEach((el) => el.remove());
+  protocolo = null;
+  iniciarConversa();
   $("#texto").focus();
 }
 $("#btnNovoCliente").onclick = novaConversa;
+iniciarConversa();

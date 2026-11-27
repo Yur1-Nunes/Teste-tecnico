@@ -107,6 +107,7 @@ Os mesmos casos estão como botões dentro do chat, para a demonstração ao viv
   > **Cliente:** Estou muito insatisfeito com o atendimento de vocês!
   > **Bot:** Eu entendo perfeitamente a sua insatisfação com o atendimento. Já acionei um responsável da nossa equipe com prioridade máxima (protocolo #1), e ele vai falar com você em até 1 hora. O que aconteceu para você se sentir assim?
 - **Cliente insatisfeito ou que pede um responsável** vira prioridade **crítica** (retorno em até 1 hora): é o cliente com maior risco de ser perdido.
+- **Protocolo de 6 dígitos desde a primeira mensagem:** cada conversa recebe um protocolo (ex.: 482913) assim que o chat abre; pelo WhatsApp/webhook, ele vem já na primeira resposta. O mesmo número segue a conversa toda: chamados, oportunidades e mensagens seguintes usam esse protocolo, e a fila e o histórico do painel mostram e buscam por ele.
 - **Memória:** o bot considera as últimas mensagens do mesmo cliente (mesmo telefone, última hora). Perguntas de continuação funcionam: "Quanto custa o Profissional?" → "e qual o mínimo de usuários?" → "O mínimo é de 5 usuários."
 - **Um protocolo por assunto:** se o cliente já tem um chamado aberto e insiste ("quero falar agora"), a mensagem é **anexada ao mesmo protocolo**, sem abrir outro, e o cliente recebe o prazo atualizado.
 - **Saudações** ("oi", "bom dia") recebem boas-vindas na hora, sem chamada de IA.
@@ -235,7 +236,8 @@ tests/test_casos.py    casos de teste automatizados
 
 | Método | Rota | Descrição |
 |---|---|---|
-| POST | `/api/mensagens` | `{mensagem, nome, telefone, canal}` → processa e devolve resposta + registro das etapas |
+| POST | `/api/conversas` | Abre uma conversa e devolve o protocolo de 6 dígitos |
+| POST | `/api/mensagens` | `{mensagem, nome, telefone, canal, protocolo}` → processa e devolve resposta + registro das etapas |
 | POST | `/webhook/whatsapp` | Mesmo fluxo, aceitando o formato de mensagem da WhatsApp Cloud API (Meta) |
 | GET | `/api/faq` | FAQ agrupado por seção |
 | GET | `/api/atendimentos` | Histórico |

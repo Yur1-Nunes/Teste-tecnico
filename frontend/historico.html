@@ -24,7 +24,7 @@
       </div>
 
       <div class="toolbar">
-        <input id="busca" placeholder="Buscar por cliente, mensagem ou resposta…" oninput="renderHistorico()" />
+        <input id="busca" placeholder="Buscar por protocolo, cliente, mensagem ou resposta…" oninput="renderHistorico()" />
         <select id="fCategoria" onchange="renderHistorico()">
           <option value="">Todas as categorias</option>
           <option value="duvida_comercial">Dúvida comercial</option>
@@ -47,7 +47,7 @@
 
       <section class="card table-wrap" style="padding:0">
         <table>
-          <thead><tr><th>#</th><th>Quando</th><th>Cliente</th><th>Mensagem</th><th>Categoria</th><th>Urgência</th><th>Situação</th></tr></thead>
+          <thead><tr><th>Protocolo</th><th>Quando</th><th>Cliente</th><th>Mensagem</th><th>Categoria</th><th>Urgência</th><th>Situação</th></tr></thead>
           <tbody id="tabela"></tbody>
         </table>
       </section>
