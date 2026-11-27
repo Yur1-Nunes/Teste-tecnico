@@ -141,6 +141,51 @@ def mensagem_vaga(texto: str) -> bool:
     return not [p for p in re.findall(r"\w+", n) if len(p) >= 3 and p not in PALAVRAS_GENERICAS]
 
 
+# Compra/venda de aparelhos: a Dino Tech presta serviços, não é loja de eletrônicos.
+PRODUTOS = ["celular", "celulares", "smartphone", "iphone", "computador", "computadores", "notebook", "notebooks",
+            "pc", "tablet", "impressora", "impressoras", "monitor", "monitores", "mouse", "teclado", "tv", "televisao",
+            "eletronico", "eletronicos", "equipamento", "equipamentos", "peca", "pecas", "fone", "carregador",
+            "roteador", "aparelho", "aparelhos"]
+RE_COMPRA = re.compile(r"\b(vendem|vende|vender|venda de|vendas de|comprar|compro|comprei|loja|revendem|"
+                       r"quanto custa (um|uma|o|a)|preco (do|da|de um|de uma)|valor (do|da|de um|de uma))\b")
+
+
+def produto_a_venda(n: str) -> str | None:
+    """Se a mensagem é sobre comprar/vender um aparelho, devolve qual (ex.: 'celular')."""
+    if not RE_COMPRA.search(n):
+        return None
+    return next((p for p in PRODUTOS if re.search(rf"\b{p}\b", n)), None)
+
+
+def nome_do_produto(p: str) -> str:
+    """Forma plural para a frase "não vende celulares" (com acento quando precisa)."""
+    plurais = {"celular": "celulares", "computador": "computadores", "notebook": "notebooks", "pc": "computadores",
+               "smartphone": "smartphones", "iphone": "celulares", "tablet": "tablets", "impressora": "impressoras",
+               "monitor": "monitores", "teclado": "teclados", "tv": "TVs", "televisao": "televisões",
+               "eletronico": "eletrônicos", "eletronicos": "eletrônicos", "equipamento": "equipamentos",
+               "peca": "peças", "pecas": "peças", "fone": "fones", "carregador": "carregadores",
+               "roteador": "roteadores", "aparelho": "aparelhos", "mouse": "mouses"}
+    return plurais.get(p, p)
+
+
+MSG_NAO_VENDEMOS = ("Boa pergunta{nome}! A Dino Tech não vende {produto} nem outros equipamentos: não somos uma loja "
+                    "de eletrônicos. Nosso trabalho é com serviços de tecnologia para empresas: suporte técnico, "
+                    "infraestrutura de TI (redes, servidores, nuvem) e desenvolvimento de sistemas. Posso te ajudar "
+                    "com algum desses serviços?")
+
+
+# Sintoma de problema técnico: com ele, a mensagem já diz o que acontece (não precisa perguntar de novo).
+SINTOMAS = ["nao liga", "nao ligou", "nao inicia", "desliga sozinho", "reiniciando", "travando", "trava", "travou",
+            "lento", "lenta", "erro", "tela azul", "tela preta", "tela quebrada", "quebrou", "quebrado", "quebrada",
+            "nao carrega", "bateria", "esquentando", "superaquecendo", "barulho", "virus", "sem internet",
+            "nao conecta", "nao imprime", "atolando", "sem som", "nao abre"]
+
+
+def problema_com_sintoma(n: str) -> bool:
+    """Aparelho + sintoma ("meu celular não liga", "a impressora não imprime")."""
+    return any(re.search(rf"\b{d}\b", n) for d in DISPOSITIVOS) and bool(_tem(n, SINTOMAS))
+
+
 def categoria_provavel(n: str) -> str:
     """Intenção provável de uma mensagem vaga (o bot ainda pede esclarecimento, mas registra a categoria)."""
     if any(re.search(rf"\b{d}\b", n) for d in DISPOSITIVOS) or _tem(
@@ -499,6 +544,9 @@ DESTINOS = {
     "urgencia_tecnica": ("suporte", "chamado", "critica", "Problema técnico urgente afetando a empresa",
                          "Entendi{nome}, isso é prioridade. Vou te transferir agora para o nosso time técnico, com "
                          "prioridade máxima (protocolo {t}). Me conta: o que exatamente parou e desde quando?"),
+    "problema_tecnico": ("suporte", "chamado", "media", "Problema técnico sem solução no FAQ",
+                         "Entendi{nome}, obrigado por explicar. Vou te transferir para um técnico do nosso time de "
+                         "suporte, que vai te ajudar com isso (protocolo {t})."),
     "pedido_tecnico": ("suporte", "chamado", "alta", "Cliente pediu um técnico",
                        "Claro{nome}! Vou te transferir para um técnico do nosso time de suporte (protocolo {t}). "
                        "Me conta qual é o problema, para ele já chegar sabendo?"),
@@ -555,6 +603,8 @@ FATOS = {
                               "(protocolo {t}).",
     "urgencia_tecnica": "Vou te transferir agora para o nosso time técnico, com prioridade máxima (protocolo {t}).",
     "pedido_tecnico": "Vou te transferir para um técnico do nosso time de suporte (protocolo {t}).",
+    "problema_tecnico": "Vou te transferir para um técnico do nosso time de suporte, que vai te ajudar com isso "
+                        "(protocolo {t}).",
     "compromisso": "Como isso depende do seu cenário, vou te transferir para um dos nossos consultores (protocolo {t}).",
     "contrato": "Vou te transferir para a nossa equipe comercial, que cuida dos contratos (protocolo {t}).",
     "cliente_insatisfeito": "Como sua situação exige atenção especial, vou encaminhar seu caso para a nossa equipe "
@@ -599,6 +649,9 @@ SITUACOES = {
     "urgencia_tecnica": "O cliente tem um problema técnico urgente que afeta a empresa; um técnico foi acionado com "
                         "prioridade máxima. Acolha com senso de urgência e pergunte o principal sintoma "
                         "(o que parou e desde quando).",
+    "problema_tecnico": "O cliente descreveu um problema técnico (aparelho e sintoma); um técnico foi acionado. "
+                        "Mostre que entendeu o problema com as palavras dele. NÃO pergunte o que já foi dito; se "
+                        "faltar algo útil (desde quando, se afeta mais pessoas), pergunte só isso.",
     "pedido_tecnico": "O cliente pediu para falar com um técnico, que já foi acionado. Pergunte qual é o problema "
                       "técnico, para o técnico chegar sabendo.",
     "compromisso": "O cliente pediu um valor ou prazo exato/garantido, que não podemos confirmar aqui porque depende "
@@ -805,7 +858,18 @@ def processar_mensagem(texto: str, nome: str | None = None, telefone: str | None
 
     # 3. regras de encaminhamento (determinísticas, prevalecem sobre a IA)
     motivo, porque = regra_de_encaminhamento(n, texto, cls) if texto else (None, "")
-    if motivo is None and _tem(n, TERMOS_FORA_ESCOPO):
+    produto = produto_a_venda(n) if texto else None
+    if produto and motivo in (None, "orcamento", "agendamento", "pedido_humano", "negociacao", "compromisso"):
+        # "vocês vendem celular?": não somos loja → explica o que fazemos (regra fixa, sem IA)
+        motivo = None
+        cls["categoria"] = resultado["categoria"] = "fora_escopo"
+        etapa("Fora do escopo", f"Compra/venda de produto ({produto}) → a Dino Tech não vende equipamentos", "regra")
+    elif motivo is None and texto and problema_com_sintoma(n):
+        # o cliente já disse o aparelho e o sintoma: é suporte técnico, não precisa perguntar de novo
+        cls["categoria"] = resultado["categoria"] = "suporte_tecnico"
+        if not assunto_proprio:  # sem solução no FAQ → técnico
+            motivo, porque = "problema_tecnico", "aparelho com sintoma informado"
+    elif motivo is None and _tem(n, TERMOS_FORA_ESCOPO):
         cls["categoria"] = resultado["categoria"] = "fora_escopo"  # regra fixa vale mesmo se a IA classificar outra coisa
     elif cls["categoria"] == "fora_escopo" and _tem(n, ["voces", "empresa", "dino tech", "dino", "seus", "suas"]):
         # pergunta sobre a própria Dino Tech que o FAQ não cobre ("quantos funcionários?"): não é fora do escopo,
@@ -813,8 +877,8 @@ def processar_mensagem(texto: str, nome: str | None = None, telefone: str | None
         cls["categoria"] = resultado["categoria"] = "duvida_comercial"
     # Mensagem vaga ("Quero contratar.", "Quero falar com alguém."): pergunta antes de abrir chamado.
     # Só casos graves detectados por termos (cancelamento, cobrança, irritação...) seguem direto.
-    if texto and mensagem_vaga(texto) and (motivo in (None, "orcamento", "agendamento", "pedido_humano")
-                                           or porque == "identificado pela IA"):
+    if texto and not produto and mensagem_vaga(texto) and (motivo in (None, "orcamento", "agendamento", "pedido_humano")
+                                                           or porque == "identificado pela IA"):
         if motivo:
             etapa("Mensagem vaga", f"{DESTINOS[motivo][3]} sem assunto definido → esclarecer antes", "regra")
         motivo, cls["categoria"], resultado["categoria"] = None, "ambigua", "ambigua"
@@ -858,6 +922,10 @@ def processar_mensagem(texto: str, nome: str | None = None, telefone: str | None
                 etapa("Resposta", "Mensagem ambígua → pedido de esclarecimento (sem chamado)", "regra")
                 resultado["resposta"] = (MSG_AMBIGUA.format(nome=vocativo) if not historico else f"Não entendi bem{vocativo}. Pode me "
                                          "explicar com um pouco mais de detalhe o que você precisa?")
+    elif cls["categoria"] == "fora_escopo" and produto:
+        etapa("Resposta", "Não vendemos equipamentos → explica os serviços da Dino Tech", "regra")
+        resultado.update(status="fora_escopo",
+                         resposta=MSG_NAO_VENDEMOS.format(nome=vocativo, produto=nome_do_produto(produto)))
     elif cls["categoria"] == "fora_escopo":
         conv = conversar("fora_escopo", texto, nome, historico)
         if conv:

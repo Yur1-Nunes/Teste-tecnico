@@ -50,6 +50,11 @@ CASOS = [
     {"desc": "Pedir atendente (triagem)", "msg": "quero falar com um atendente", "status": "aguardando_cliente"},
     {"desc": "Ameaça jurídica (Procon)", "msg": "Vou abrir reclamação no Procon se não resolverem a cobrança em duplicidade.",
      "status": "transbordo_humano", "urgencia": "critica"},
+    # não somos loja: venda de aparelho é fora do escopo (sem chamado); aparelho + sintoma vai ao suporte
+    {"desc": "Venda de produto", "msg": "vocês vendem celular?", "status": "fora_escopo", "sem_chamado": True,
+     "contem": "não vende"},
+    {"desc": "Aparelho com sintoma", "msg": "Meu celular não liga", "status": "transbordo_humano",
+     "setor": "suporte", "sem_pergunta": True},
     {"desc": "Fora do escopo", "msg": "Qual a previsão do tempo pra amanhã?",
      "status": "fora_escopo", "categoria": "fora_escopo"},
     {"desc": "Entrada ambígua", "msg": "oi, não funciona", "status": "aguardando_cliente",
@@ -65,6 +70,12 @@ def _confere(caso: dict, r: dict, historico: list) -> list[str]:
     for campo in ("status", "categoria", "setor", "tipo", "urgencia"):
         if campo in caso and r.get(campo) != caso[campo]:
             erros.append(f"{campo}: esperado {caso[campo]}, veio {r.get(campo)}")
+    if caso.get("sem_chamado") and r.get("ticket_id"):
+        erros.append("abriu chamado sem necessidade")
+    if caso.get("sem_pergunta") and "?" in (r.get("resposta") or ""):
+        erros.append(f"perguntou o que o cliente já disse: {r['resposta']}")
+    if caso.get("contem") and caso["contem"] not in (r.get("resposta") or ""):
+        erros.append(f"resposta sem '{caso['contem']}'")
     if "fonte" in caso and caso["fonte"] not in r["fontes"]:
         erros.append(f"fonte: esperado {caso['fonte']}, veio {r['fontes']}")
     if caso.get("sem_cpf"):
