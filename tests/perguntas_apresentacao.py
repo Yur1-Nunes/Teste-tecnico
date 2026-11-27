@@ -30,6 +30,9 @@ GRUPOS = [
         "Como faço para contratar os serviços?",
         "Como posso solicitar um orçamento?",
         "Vocês atendem pequenas empresas?",
+        # com cortesia na frente (caso real que falhou: "saber" contava como palavra do assunto)
+        ("Olá! Gostaria de saber quais serviços a Dino Tech oferece.",
+         {"status": {"respondido_ia"}, "urgencia": {"baixa"}, "categoria": {"duvida_comercial"}}),
     ]),
     ("2. Fora da base → admitir que não sabe, sem inventar", NAO_INVENTA, [
         "Vocês oferecem consultoria jurídica?",
@@ -77,7 +80,7 @@ GRUPOS = [
 
 def conferir(esperado: dict, r: dict) -> list[str]:
     erros = []
-    for campo in ("status", "urgencia", "setor"):
+    for campo in ("status", "urgencia", "setor", "categoria"):
         if campo in esperado and r.get(campo) not in esperado[campo]:
             erros.append(f"{campo}={r.get(campo)} (esperado {'/'.join(sorted(esperado[campo]))})")
     if esperado.get("sem_protocolo") and r.get("ticket_id"):

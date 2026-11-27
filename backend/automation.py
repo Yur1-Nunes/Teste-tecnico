@@ -359,7 +359,12 @@ PALAVRAS_VAZIAS = {"qual", "quais", "como", "voces", "voce", "para", "pelo", "pe
                    "meu", "isso", "esse", "essa", "quero", "gostaria", "muito", "desde", "quanto", "quando", "onde",
                    "ainda", "fazer", "faz", "tem", "posso", "pode", "preciso", "fazem", "faco", "oferecem",
                    "oferece", "consigo", "dino", "tech", "aqui", "esta", "estou", "agora", "seus", "suas", "nosso",
-                   "nossa"}
+                   "nossa",
+                   # cortesia / verbos de pedido: "gostaria de saber", "poderia me dizer", "queria conhecer"
+                   "saber", "queria", "poderia", "poderiam", "pode", "dizer", "informar", "informe", "explicar",
+                   "conhecer", "entender", "perguntar", "tirar", "duvida", "duvidas", "favor", "obrigado",
+                   "obrigada", "bom", "boa", "tarde", "noite", "tudo", "bem", "ainda", "sobre", "respeito",
+                   "empresa", "voce"}
 
 
 def cobertura(pergunta: str, artigo: dict) -> float:
