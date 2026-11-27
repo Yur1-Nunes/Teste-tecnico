@@ -51,6 +51,24 @@ Abra **http://localhost:8000**.
 |---|---|
 | ![Painel](docs/img/dashboard.png) | ![Fila de chamados](docs/img/tickets.png) |
 
+### Dados da demonstração (6 casos)
+
+Com o servidor rodando, este comando **zera a base** e cria 6 conversas, uma por cliente, cobrindo os tipos exigidos no desafio:
+
+```bash
+python -m tests.popular_demo                       # servidor em http://localhost:8000
+python -m tests.popular_demo http://localhost:8770 # outra porta
+```
+
+| # | Tipo | Mensagem | Resultado |
+|---|---|---|---|
+| 1 | Dúvida simples | "Olá! Gostaria de saber quais serviços a Dino Tech oferece." | Respondido pelo FAQ |
+| 2 | Dúvida simples | "Quanto custa o plano Profissional?" | Respondido pelo FAQ |
+| 3 | Fora da base | "Vocês desenvolvem aplicativos para celular?" | Admite que não sabe → chamado |
+| 4 | Cliente irritado | "Estou extremamente insatisfeito! …" | Prioridade alta → chamado |
+| 5 | Incompleta | "Preciso de ajuda com meu computador." | Pede detalhes, sem chamado |
+| 6 | Ambígua | "Gostaria de saber quanto custa aquele serviço que vocês fazem." | Pergunta qual serviço, sem chamado |
+
 ### Casos de teste
 
 ```bash
