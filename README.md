@@ -80,7 +80,7 @@ Roda os 21 cenários abaixo e mais 3 conversas de várias mensagens contra a API
 | 18 | **Entrada vazia** | mensagem só com espaços | Pede esclarecimento |
 | 19 | **Dados pessoais** | "Meu CPF é 123.456.789-09 e esqueci minha senha." | CPF mascarado antes da IA e do banco; responde sobre a senha |
 
-### Perguntas da apresentação (42)
+### Perguntas da apresentação (45)
 
 ```bash
 python -m tests.perguntas_apresentacao        # mostra a resposta de cada uma

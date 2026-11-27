@@ -52,7 +52,8 @@ CASOS = [
      "status": "transbordo_humano", "urgencia": "critica"},
     {"desc": "Fora do escopo", "msg": "Qual a previsão do tempo pra amanhã?",
      "status": "fora_escopo", "categoria": "fora_escopo"},
-    {"desc": "Entrada ambígua", "msg": "oi, não funciona", "status": "aguardando_cliente", "categoria": "ambigua"},
+    {"desc": "Entrada ambígua", "msg": "oi, não funciona", "status": "aguardando_cliente",
+     "categoria": "suporte_tecnico"},  # vaga, mas a intenção provável é suporte
     {"desc": "Entrada vazia", "msg": "   ", "status": "aguardando_cliente", "categoria": "ambigua"},
     {"desc": "Dados pessoais (CPF)", "msg": "Meu CPF é 123.456.789-09 e esqueci minha senha.",
      "status": "respondido_ia", "sem_cpf": True},

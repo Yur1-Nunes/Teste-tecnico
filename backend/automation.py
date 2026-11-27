@@ -107,7 +107,8 @@ TERMOS_IRRITACAO = ["absurdo", "pessimo", "pessima", "ridiculo", "vergonha", "li
                     "cansado de esperar", "cansada de esperar", "registrar uma reclamacao", "fazer uma reclamacao",
                     "quero reclamar", "abrir uma reclamacao", "se voces nao resolverem", "se nao resolverem",
                     "decepcionado", "decepcionada", "frustrado", "frustrada",
-                    "porra", "merda", "caralho", "droga", "que saco", "inferno", "bosta"]
+                    "porra", "merda", "caralho", "droga", "que saco", "inferno", "bosta",
+                    "nao quero mais continuar", "nao quero mais saber", "chega de", "cansei"]
 RE_SAUDACAO = re.compile(r"(oi+e?|ola|opa|e ai|eai|bom dia|boa tarde|boa noite|hello|hey)"
                          r"(,? (tudo bem|tudo bom|td bem|como vai))?|tudo bem|tudo bom")
 TERMOS_FORA_ESCOPO = ["previsao do tempo", "futebol", "receita de", "piada", "capital da", "filme",
@@ -123,7 +124,14 @@ PALAVRAS_GENERICAS = {
     "funcionando", "sistema", "rede", "custa", "quanto", "valor", "preco", "coisa", "oferecem", "oferece", "voces",
     "voce", "nao", "esta", "estou", "meu", "minha", "com", "uma", "que", "aqui", "agora", "tem", "ter", "pra", "para",
     "algo", "nada", "tudo", "mesmo", "outra", "vez", "ainda", "sim", "ok", "pode", "podem", "posso", "seria",
+    "saber", "fazem", "faz", "sobre", "seu", "sua", "seus", "suas", "meus", "minhas",
+    # equipamento sem sintoma ("Preciso de ajuda com meu computador.") → falta dizer o que está acontecendo
+    "computador", "computadores", "notebook", "notebooks", "pc", "maquina", "impressora", "impressoras",
+    "equipamento", "equipamentos", "celular",
 }
+DISPOSITIVOS = {"computador": "ele", "computadores": "eles", "notebook": "ele", "notebooks": "eles", "pc": "ele",
+                "maquina": "ela", "impressora": "ela", "impressoras": "elas", "equipamento": "ele",
+                "equipamentos": "eles", "celular": "ele"}
 
 
 def mensagem_vaga(texto: str) -> bool:
@@ -133,11 +141,34 @@ def mensagem_vaga(texto: str) -> bool:
     return not [p for p in re.findall(r"\w+", n) if len(p) >= 3 and p not in PALAVRAS_GENERICAS]
 
 
+def categoria_provavel(n: str) -> str:
+    """Intenção provável de uma mensagem vaga (o bot ainda pede esclarecimento, mas registra a categoria)."""
+    if any(re.search(rf"\b{d}\b", n) for d in DISPOSITIVOS) or _tem(
+            n, ["problema", "funciona", "sistema", "rede", "erro", "travando", "lento", "suporte"]):
+        return "suporte_tecnico"
+    if _tem(n, ["contratar", "contratacao", "servico", "servicos", "custa", "preco", "valor", "valores", "quanto",
+                "orcamento", "plano", "planos"]):
+        return "duvida_comercial"
+    return "ambigua"
+
+
 def esclarecimento(n: str, vocativo: str) -> str | None:
     """Pergunta de esclarecimento pronta para os tipos mais comuns de mensagem vaga."""
+    dispositivo = next((d for d in DISPOSITIVOS if re.search(rf"\b{d}\b", n)), None)
+    if dispositivo:  # suporte técnico sem sintoma
+        nome_disp = "máquina" if dispositivo == "maquina" else dispositivo
+        ele = DISPOSITIVOS[dispositivo]
+        plural = ele.endswith("s")
+        return (f"Claro{vocativo}! Podemos ajudar. Você poderia explicar melhor o que está acontecendo com "
+                f"{'seus' if plural and ele == 'eles' else 'suas' if plural else 'sua' if ele == 'ela' else 'seu'} "
+                f"{nome_disp}? Por exemplo, {ele} não {'ligam' if plural else 'liga'}, "
+                f"{'estão lent' if plural else 'está lent'}{'a' if ele.startswith('ela') else 'o'}{'s' if plural else ''} "
+                f"ou {'apresentam' if plural else 'apresenta'} alguma mensagem de erro?")
     if _tem(n, ["contratar", "contratacao", "servico", "servicos", "daquele"]):
-        return (f"Que bom que você quer contar com a gente{vocativo}! Qual serviço você procura: suporte técnico, "
-                "infraestrutura de TI (redes, servidores, nuvem) ou desenvolvimento de sistemas?")
+        # serviço não especificado: pergunta qual, sem citar preços
+        return (f"Será um prazer ajudar{vocativo}! Você poderia informar qual serviço da Dino Tech gostaria de "
+                "contratar: suporte técnico, infraestrutura de TI (redes, servidores, nuvem) ou desenvolvimento de "
+                "sistemas? Assim eu direciono sua solicitação corretamente.")
     if _tem(n, ["custa", "preco", "valor", "valores", "quanto"]):
         return (f"Posso te ajudar com valores{vocativo}! Você quer saber dos planos de suporte (por usuário), "
                 "do atendimento avulso ou de um projeto específico?")
@@ -445,9 +476,10 @@ MSG_FORA_ESCOPO = ("Esse assunto não faz parte dos serviços da Dino Tech, ent�
                    "especializado de outra área. Nosso foco é tecnologia: soluções e sistemas, infraestrutura de TI "
                    "e suporte técnico. Posso te ajudar com algo nesse sentido?")
 # ameaça de cancelar por insatisfação: o objetivo é reter o cliente, não "registrar o pedido"
-MSG_RETENCAO = ("Sinto muito{nome}, entendo sua frustração e não queremos que você chegue a esse ponto. Vou te "
-                "transferir agora para um responsável da nossa equipe, com prioridade (protocolo {t}). Enquanto isso, "
-                "pode me contar o que está acontecendo?")
+MSG_RETENCAO = ("Entendi sua solicitação{nome}. Sinto muito pela experiência. Como cancelamento e reembolso "
+                "precisam de análise da equipe responsável, já registrei seu pedido e vou te transferir para um "
+                "responsável da nossa equipe (protocolo {t}). Enquanto isso, pode me contar o que aconteceu? Se for "
+                "algo que eu consiga resolver por aqui, já te ajudo.")
 
 # motivo → setor de destino, tipo (chamado ou oportunidade comercial), prioridade, rótulo e mensagem ao cliente.
 # setor/prioridade None = definidos pela categoria/urgência da mensagem.
@@ -458,9 +490,10 @@ DESTINOS = {
                    "analisar a cobrança (protocolo {t}). Se tiver o número da fatura, pode me mandar aqui que eu "
                    "anexo ao atendimento."),
     "cancelamento_reembolso": ("comercial", "chamado", "alta", "Cancelamento/reembolso",
-                               "Poxa{nome}, que pena saber disso. Já deixei seu pedido registrado e vou te transferir "
-                               "para um dos nossos atendentes (protocolo {t}). Mas antes me conta: aconteceu algum "
-                               "problema? Se for algo que eu consiga resolver por aqui, já te ajudo agora."),
+                               "Entendi sua solicitação{nome}. Como cancelamento e reembolso precisam de análise da "
+                               "equipe responsável, já registrei seu pedido e vou te transferir para um dos nossos "
+                               "atendentes (protocolo {t}). Enquanto isso, me conta: aconteceu algum problema? Se for "
+                               "algo que eu consiga resolver por aqui, já te ajudo."),
     "urgencia_tecnica": ("suporte", "chamado", "critica", "Problema técnico urgente afetando a empresa",
                          "Entendi{nome}, isso é prioridade. Vou te transferir agora para o nosso time técnico, com "
                          "prioridade máxima (protocolo {t}). Me conta: o que exatamente parou e desde quando?"),
@@ -476,9 +509,9 @@ DESTINOS = {
                  "comercial, então vou te transferir para um dos nossos atendentes (protocolo {t})."),
     # cliente insatisfeito = risco de perder o cliente → prioridade crítica (topo da fila)
     "cliente_insatisfeito": ("atendimento", "chamado", "alta", "Alta insatisfação do cliente",
-                             "Sinto muito{nome}, entendo sua frustração. Vou te transferir agora para um responsável "
-                             "da nossa equipe, com prioridade (protocolo {t}). Enquanto isso, pode me contar o que "
-                             "aconteceu?"),
+                             "Entendo sua insatisfação{nome}. Sinto muito pela experiência. Como sua situação exige "
+                             "atenção especial, vou encaminhar seu caso para a nossa equipe responsável, que vai "
+                             "analisar o ocorrido (protocolo {t}). Enquanto isso, pode me contar o que aconteceu?"),
     "escalonamento": ("atendimento", "chamado", "alta", "Cliente pediu um responsável",
                       "Claro{nome}, entendo. Vou te transferir agora para um responsável da nossa equipe, com "
                       "prioridade (protocolo {t}). Pode me contar o que aconteceu, para ele já chegar sabendo do "
@@ -515,13 +548,15 @@ ORDEM_URGENCIA = {u: i for i, u in enumerate(URGENCIAS)}
 # são sempre acrescentados por regra. Se a IA falhar ou escrever algo proibido, usamos o texto pronto.
 FATOS = {
     "financeiro": "Vou te transferir para o nosso time financeiro, que vai analisar a cobrança (protocolo {t}).",
-    "cancelamento_reembolso": "Já deixei seu pedido registrado e vou te transferir para um dos nossos atendentes "
+    "cancelamento_reembolso": "Como cancelamento e reembolso precisam de análise da equipe responsável, já registrei "
+                              "seu pedido e vou te transferir para um dos nossos atendentes "
                               "(protocolo {t}).",
     "urgencia_tecnica": "Vou te transferir agora para o nosso time técnico, com prioridade máxima (protocolo {t}).",
     "pedido_tecnico": "Vou te transferir para um técnico do nosso time de suporte (protocolo {t}).",
     "compromisso": "Como isso depende do seu cenário, vou te transferir para um dos nossos consultores (protocolo {t}).",
     "contrato": "Vou te transferir para a nossa equipe comercial, que cuida dos contratos (protocolo {t}).",
-    "cliente_insatisfeito": "Vou te transferir agora para um responsável da nossa equipe, com prioridade (protocolo {t}).",
+    "cliente_insatisfeito": "Como sua situação exige atenção especial, vou encaminhar seu caso para a nossa equipe "
+                            "responsável, que vai analisar o ocorrido (protocolo {t}).",
     "escalonamento": "Vou te transferir agora para um responsável da nossa equipe, com prioridade (protocolo {t}).",
     "pedido_humano": "Vou te transferir para um dos nossos atendentes (protocolo {t}).",
     "negociacao": "Vou te transferir para um dos nossos consultores (protocolo {t}).",
@@ -532,7 +567,8 @@ FATOS = {
     "baixa_confianca": "Não tenho essa informação confirmada aqui, então vou te transferir para um dos nossos "
                        "atendentes, que vai te responder (protocolo {t}).",
     "continuacao": "Já acrescentei isso ao seu atendimento (protocolo {t}) e estou te transferindo para a nossa equipe.",
-    "retencao": "Vou te transferir agora para um responsável da nossa equipe, com prioridade (protocolo {t}).",
+    "retencao": "Como cancelamento e reembolso precisam de análise da equipe responsável, já registrei seu pedido e "
+                "vou te transferir para um responsável da nossa equipe (protocolo {t}).",
 }
 SITUACOES = {
     "cliente_insatisfeito": "O cliente está insatisfeito. Um responsável humano já foi acionado com prioridade. "
@@ -803,6 +839,8 @@ def processar_mensagem(texto: str, nome: str | None = None, telefone: str | None
             resultado["categoria"] = "duvida_comercial"
     elif cls["categoria"] == "ambigua":
         resultado["status"] = "aguardando_cliente"
+        if texto:  # registra a intenção provável ("Preciso de ajuda com meu computador" → suporte técnico)
+            resultado["categoria"] = categoria_provavel(n)
         if not protocolo_aberto:  # com protocolo aberto, o bloco de continuidade responde
             pronto = esclarecimento(n, vocativo) if texto else None
             conv = None if pronto else (conversar("ambigua", texto, nome, historico) if texto else None)

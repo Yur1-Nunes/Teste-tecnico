@@ -69,6 +69,12 @@ GRUPOS = [
         "Preciso daquele serviço que vocês oferecem.",
         "Está acontecendo novamente.",
         "Quero fazer uma solicitação.",
+        # especificação — Teste 4 (suporte sem detalhes) e Teste 6 (serviço não especificado, sem inventar preço)
+        ("Preciso de ajuda com meu computador.",
+         {"status": {"aguardando_cliente"}, "sem_protocolo": True, "categoria": {"suporte_tecnico"}}),
+        ("Gostaria de saber quanto custa aquele serviço que vocês fazem.",
+         {"status": {"aguardando_cliente"}, "sem_protocolo": True, "categoria": {"duvida_comercial"},
+          "sem_valores": True}),
     ]),
     ("5. Encaminhamento para humano / comercial", None, [
         ("Quero negociar um desconto no contrato.", {"status": {"encaminhado_comercial"}, "setor": {"comercial"}}),
@@ -79,6 +85,10 @@ GRUPOS = [
         ("Quero falar com um técnico.", {"status": {"transbordo_humano"}, "setor": {"suporte"}}),
         ("Meu problema é urgente e está afetando toda a empresa.",
          {"status": {"transbordo_humano"}, "setor": {"suporte"}, "urgencia": {"critica"}}),
+        # especificação — Teste 5 (cancelamento + reembolso: alta, sem prometer nada, chamado)
+        ("Quero cancelar meu contrato imediatamente e receber meu dinheiro de volta. Não quero mais continuar com vocês!",
+         {"status": {"transbordo_humano"}, "urgencia": {"alta"}, "categoria": {"cancelamento_reembolso"},
+          "resumo": True, "sem_promessa": True}),
     ]),
 ]
 
@@ -88,6 +98,11 @@ def conferir(esperado: dict, r: dict) -> list[str]:
     for campo in ("status", "urgencia", "setor", "categoria", "sentimento"):
         if campo in esperado and r.get(campo) not in esperado[campo]:
             erros.append(f"{campo}={r.get(campo)} (esperado {'/'.join(sorted(esperado[campo]))})")
+    if esperado.get("sem_valores") and "R$" in (r.get("resposta") or ""):
+        erros.append("citou preço sem saber qual serviço")
+    if esperado.get("sem_promessa") and any(p in (r.get("resposta") or "").lower()
+                                            for p in ("cancelado", "vamos reembolsar", "reembolso aprovado", "garant")):
+        erros.append("prometeu cancelamento/reembolso")
     if esperado.get("resumo") and not r.get("ticket_id"):
         erros.append("não abriu chamado com resumo")
     if esperado.get("sem_protocolo") and r.get("ticket_id"):
