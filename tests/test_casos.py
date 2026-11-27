@@ -188,6 +188,35 @@ def rodar() -> bool:
     ok_total &= not erros
     mostrar("Protocolo mantido após reinício", rr, erros)
 
+    # atendimento humano ao vivo: assumir → conversar → encerrar
+    print("\nAtendimento humano ao vivo:")
+    p = client.post("/api/conversas", json={"nome": "Cliente Teste"}).json()["protocolo"]
+    r = client.post("/api/mensagens", json={"mensagem": "Quero cancelar meu contrato", "protocolo": p}).json()
+    tid = r["ticket_id"]
+    erros = []
+    assumiu = client.patch(f"/api/tickets/{tid}", json={"status": "em_atendimento", "responsavel": "Yuri"})
+    ao_vivo = client.get(f"/api/conversas/{p}/mensagens").json()
+    if assumiu.status_code != 200 or ao_vivo["atendente"] != "Yuri":
+        erros.append("não assumiu")
+    if not any(m["texto"] == "Atendente Yuri entrou na conversa." for m in ao_vivo["mensagens"]):
+        erros.append("cliente não foi avisado de que o atendente entrou")
+    rc = client.post("/api/mensagens", json={"mensagem": "o sistema vive travando", "protocolo": p}).json()
+    if rc["status"] != "com_atendente" or rc["resposta"]:
+        erros.append("o bot respondeu com o atendente na conversa")
+    client.post(f"/api/tickets/{tid}/mensagens", json={"texto": "Oi! Vou verificar agora.", "atendente": "Yuri"})
+    ultimas = client.get(f"/api/conversas/{p}/mensagens").json()["mensagens"]
+    if [m["autor"] for m in ultimas][-2:] != ["cliente", "atendente"]:
+        erros.append(f"ordem da conversa ao vivo errada: {[m['autor'] for m in ultimas]}")
+    client.post(f"/api/tickets/{tid}/encerrar", json={"resultado": "resolvido", "atendente": "Yuri"})
+    depois = client.post("/api/mensagens", json={"mensagem": "Quais serviços vocês oferecem?", "protocolo": p}).json()
+    if depois["status"] != "respondido_ia":
+        erros.append("o bot não voltou a responder depois do encerramento")
+    conversa = next(c for c in client.get("/api/conversas").json() if c["protocolo"] == p)
+    if len(conversa["mensagens_ao_vivo"]) != 4:  # entrou, cliente, atendente, encerrou
+        erros.append(f"histórico ao vivo incompleto: {len(conversa['mensagens_ao_vivo'])}")
+    ok_total &= not erros
+    mostrar("Assumir → conversar → resolver", depois, erros)
+
     print("\nTodos os casos passaram." if ok_total else "\nHá casos com falha.")
     return ok_total
 

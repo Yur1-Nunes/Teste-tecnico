@@ -17,6 +17,9 @@
           <h1>Fila de chamados</h1>
           <p>Casos que a IA <b>não</b> respondeu sozinha (com revisão humana), ordenados por prioridade.</p>
         </div>
+        <label class="atendente-bar">Você (atendente):
+          <input id="nomeAtendente" placeholder="Seu nome" onchange="salvarNomeAtendente(this.value)" />
+        </label>
         <select id="fSetor" class="btn" onchange="filtroSetor = this.value; carregarTickets()">
           <option value="">Todos os setores</option>
           <option value="oportunidade">💼 Oportunidades comerciais</option>
@@ -29,6 +32,7 @@
           <button data-f="pendentes" class="on">Pendentes</button>
           <button data-f="aberto">Abertos</button>
           <button data-f="em_atendimento">Em atendimento</button>
+          <button data-f="nao_resolvido">Não resolvidos</button>
           <button data-f="resolvido">Resolvidos</button>
           <button data-f="todos">Todos</button>
         </div>
@@ -46,6 +50,7 @@
         carregarTickets();
       })
     );
+    try { document.getElementById('nomeAtendente').value = localStorage.getItem('atendente') || ''; } catch {}
   </script>
 </body>
 </html>

@@ -44,6 +44,7 @@ function bolha(html, tipo) {
 }
 
 function respostaBot(r) {
+  if (r.status === "com_atendente" || !r.resposta) return; // um atendente está na conversa: o bot não responde
   const etapas = r.etapas
     .map((e) => `<div><span class="k ${e.tipo}">${e.tipo === "ia" ? "IA" : "REGRA"}</span><span><b>${esc(e.etapa)}:</b> ${esc(e.detalhe)}</span></div>`)
     .join("");
@@ -139,9 +140,29 @@ async function iniciarConversa() {
     // servidor fora do ar: o protocolo será criado na primeira mensagem
   }
 }
+// Atendimento humano ao vivo: busca mensagens do atendente e avisos ("Atendente X entrou na conversa").
+let ultimaMensagemAoVivo = 0;
+async function buscarMensagensAoVivo() {
+  if (!protocolo) return;
+  try {
+    const r = await (await fetch(`/api/conversas/${protocolo}/mensagens?depois=${ultimaMensagemAoVivo}`)).json();
+    for (const m of r.mensagens) {
+      ultimaMensagemAoVivo = Math.max(ultimaMensagemAoVivo, m.id);
+      if (m.autor === "sistema") bolha(`👋 ${esc(m.texto)}`, "sys");
+      else if (m.autor === "atendente")
+        bolha(`<span class="autor">${esc(m.autor_nome || "Atendente")} · atendente</span>${esc(m.texto)}`, "in humano");
+    }
+    $("#statusTopo").innerHTML = r.atendente
+      ? `<i class="dot"></i>Atendente ${esc(r.atendente)}`
+      : `<i class="dot"></i>Assistente virtual`;
+  } catch {}
+}
+setInterval(buscarMensagensAoVivo, 3000);
+
 function novaConversa() {
   body.querySelectorAll(".msg:not(#boasVindas), .typing").forEach((el) => el.remove());
   protocolo = null;
+  ultimaMensagemAoVivo = 0;
   iniciarConversa();
   $("#texto").focus();
 }

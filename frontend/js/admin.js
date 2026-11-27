@@ -21,6 +21,7 @@ const ROTULOS = {
   respondido_ia: "Respondido pela IA", transbordo_humano: "Aguardando humano", resolvido_humano: "Resolvido por humano",
   aguardando_cliente: "Aguardando cliente", critica: "Crítica", alta: "Alta", media: "Média", baixa: "Baixa",
   aberto: "Aberto", em_atendimento: "Em atendimento", resolvido: "Resolvido",
+  nao_resolvido: "Não resolvido", em_atendimento_humano: "Com atendente", com_atendente: "Com atendente",
   positivo: "Positivo", neutro: "Neutro", negativo: "Negativo", muito_negativo: "Muito negativo",
   encaminhado_comercial: "Encaminhado ao comercial",
   comercial: "Comercial", financeiro: "Financeiro", suporte: "Suporte técnico", atendimento: "Atendimento",
@@ -109,12 +110,48 @@ async function carregarTickets() {
   else if (filtroSetor) lista = lista.filter((t) => t.setor === filtroSetor);
   const abertos = document.activeElement?.closest?.(".ticket"); // não redesenha enquanto o atendente digita
   if (abertos && document.activeElement.tagName === "TEXTAREA") return;
+  // guarda a rolagem das conversas ao vivo para não "pular" a cada atualização
+  const rolagem = {};
+  document.querySelectorAll(".ao-vivo .msgs").forEach((el) => (rolagem[el.dataset.id] = el.scrollTop));
   $("#lista").innerHTML = lista.length
     ? lista.map(cardTicket).join("")
     : '<div class="card empty">🎉 Nenhum chamado nesta fila.</div>';
+  document.querySelectorAll(".ao-vivo .msgs").forEach((el) => {
+    el.scrollTop = el.dataset.id in rolagem ? rolagem[el.dataset.id] : el.scrollHeight;
+  });
 }
+
+// nome do atendente (fica salvo neste navegador)
+const nomeAtendente = () => (localStorage.getItem("atendente") || "").trim();
+function salvarNomeAtendente(v) {
+  try { localStorage.setItem("atendente", v.trim()); } catch {}
+}
+
+function conversaAoVivo(t) {
+  const hora = (iso) => new Date(iso).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+  const msgs = (t.mensagens_ao_vivo || []).map((m) =>
+    m.autor === "sistema"
+      ? `<div class="msg sys">${esc(m.texto)}</div>`
+      : `<div class="msg ${m.autor}">${m.autor === "atendente" ? "" : `<span class="autor">${esc(m.autor_nome || t.cliente_nome || "Cliente")}</span>`}${esc(m.texto)}<time>${hora(m.criado_em)}</time></div>`
+  ).join("");
+  const ativo = t.status === "em_atendimento";
+  return `<div class="ao-vivo">
+      <div class="titulo">💬 Conversa ao vivo com o cliente${ativo ? ` · atendido por <b>${esc(t.responsavel)}</b>` : ""}</div>
+      <div class="msgs" data-id="${t.id}">${msgs || `<div class="vazio">${ativo
+        ? "Nenhuma mensagem ainda. Escreva para o cliente abaixo."
+        : "Assuma o atendimento para conversar com o cliente."}</div>`}</div>
+      ${ativo ? `<div class="enviar">
+          <textarea placeholder="Escreva para o cliente… (Enter envia, Shift+Enter quebra linha)"
+            onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();enviarAoCliente(${t.id})}"></textarea>
+          <button class="btn primary" onclick="enviarAoCliente(${t.id})">Enviar</button>
+        </div>` : ""}
+    </div>`;
+}
+
 function cardTicket(t) {
   const done = t.status === "resolvido";
+  const ativo = t.status === "em_atendimento";
+  const chipStatus = done ? "resolvido_humano" : ativo ? "em_atendimento_humano" : "transbordo_humano";
   return `<article class="card ticket p-${t.prioridade} ${done ? "done" : ""}" data-id="${t.id}">
     <div class="ticket-top">
       <b>Protocolo ${esc(t.protocolo || "—")} · ${esc(t.cliente_nome || "Cliente")}</b>
@@ -122,31 +159,58 @@ function cardTicket(t) {
       ${t.tipo === "oportunidade" ? '<span class="chip oport">💼 Oportunidade comercial</span>' : ""}
       <span class="chip setor">→ ${rot(t.setor)}</span>
       <span class="chip">${esc(t.motivo)}</span>
-      <span class="chip st-${done ? "resolvido_humano" : "transbordo_humano"}">${rot(t.status)}${t.responsavel ? " · " + esc(t.responsavel) : ""}</span>
+      <span class="chip st-${chipStatus}">${rot(t.status)}${t.responsavel ? " · " + esc(t.responsavel) : ""}</span>
       <span class="when">${dataHora(t.criado_em)}</span>
     </div>
     <blockquote>“${esc(t.mensagem)}”</blockquote>
-    <pre>${esc(t.resumo)}</pre>
+    <details ${ativo ? "" : "open"}><summary>Resumo do caso</summary><pre>${esc(t.resumo)}</pre></details>
     ${t.protocolo ? `<a class="ver-conversa" href="historico.html#${esc(t.protocolo)}">Ver conversa completa →</a>` : ""}
     ${t.resposta_sugerida ? `<details><summary>Trecho da base de conhecimento relacionado (apoio ao atendente)</summary><p>${esc(t.resposta_sugerida)}</p></details>` : ""}
-    ${t.resposta_humana ? `<div class="human"><b>Resposta do atendente:</b> ${esc(t.resposta_humana)}</div>` : ""}
-    ${done ? "" : `
-      <textarea placeholder="Escreva a resposta para o cliente…"></textarea>
-      <div class="actions">
-        ${t.status === "aberto" ? `<button class="btn" onclick="mudarTicket(${t.id}, 'em_atendimento')">🙋 Assumir</button>` : ""}
-        <button class="btn success" onclick="mudarTicket(${t.id}, 'resolvido')">✓ Responder e resolver</button>
-      </div>`}
+    ${t.protocolo && (ativo || (t.mensagens_ao_vivo || []).length) ? conversaAoVivo(t) : ""}
+    ${t.resposta_humana ? `<div class="human"><b>Observação do atendente:</b> ${esc(t.resposta_humana)}</div>` : ""}
+    <div class="actions">
+      ${!done && !ativo ? `<button class="btn primary" onclick="assumir(${t.id})">🙋 Assumir atendimento</button>` : ""}
+      ${ativo ? `<button class="btn success" onclick="encerrar(${t.id}, 'resolvido')">✓ Resolvido</button>
+                 <button class="btn danger" onclick="encerrar(${t.id}, 'nao_resolvido')">✗ Não resolvido</button>` : ""}
+    </div>
   </article>`;
 }
-async function mudarTicket(id, status) {
-  const card = document.querySelector(`.ticket[data-id="${id}"]`);
-  const resposta = card.querySelector("textarea")?.value.trim() || null;
-  if (status === "resolvido" && !resposta) return toast("Escreva a resposta antes de resolver.");
-  const responsavel = localStorage.getItem("atendente") || "Atendente";
-  await api(`/api/tickets/${id}`, { method: "PATCH", body: JSON.stringify({ status, responsavel, resposta_humana: resposta }) });
-  card.querySelector("textarea") && (card.querySelector("textarea").value = "");
-  document.activeElement?.blur();
-  toast(status === "resolvido" ? `Chamado #${id} resolvido` : `Chamado #${id} assumido`);
+
+async function assumir(id) {
+  let nome = nomeAtendente();
+  if (!nome) {
+    nome = (prompt("Qual é o seu nome? (o cliente vai ver: \"Atendente <nome> entrou na conversa\")") || "").trim();
+    if (!nome) return;
+    salvarNomeAtendente(nome);
+    $("#nomeAtendente") && ($("#nomeAtendente").value = nome);
+  }
+  await api(`/api/tickets/${id}`, { method: "PATCH", body: JSON.stringify({ status: "em_atendimento", responsavel: nome }) });
+  toast(`Você assumiu o atendimento. O cliente foi avisado.`);
+  await carregarTickets();
+  document.querySelector(`.ticket[data-id="${id}"] .enviar textarea`)?.focus();
+  atualizarBadge();
+}
+
+async function enviarAoCliente(id) {
+  const campo = document.querySelector(`.ticket[data-id="${id}"] .enviar textarea`);
+  const texto = campo?.value.trim();
+  if (!texto) return;
+  await api(`/api/tickets/${id}/mensagens`, { method: "POST", body: JSON.stringify({ texto, atendente: nomeAtendente() || "Atendente" }) });
+  campo.value = "";
+  campo.blur();
+  await carregarTickets();
+  document.querySelector(`.ticket[data-id="${id}"] .enviar textarea`)?.focus();
+}
+
+async function encerrar(id, resultado) {
+  const rotulo = resultado === "resolvido" ? "resolvido" : "NÃO resolvido";
+  const observacao = prompt(`Encerrar como ${rotulo}. Observação para o registro (opcional):`, "");
+  if (observacao === null) return; // cancelou
+  await api(`/api/tickets/${id}/encerrar`, {
+    method: "POST",
+    body: JSON.stringify({ resultado, atendente: nomeAtendente() || "Atendente", observacao: observacao.trim() || null }),
+  });
+  toast(resultado === "resolvido" ? "Atendimento encerrado como resolvido" : "Atendimento encerrado como não resolvido");
   carregarTickets();
   atualizarBadge();
 }
@@ -184,14 +248,27 @@ function abrirConversa(protocolo) {
   const c = historico.find((x) => x.protocolo === protocolo);
   if (!c) return;
   const hora = (iso) => new Date(iso).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
-  // sem quebras de linha dentro dos balões (o .msg usa white-space: pre-wrap)
-  const transcricao = c.mensagens.map((m) =>
-    `<div class="msg out">${esc(m.mensagem)}<time>${hora(m.criado_em)}</time></div>` +
-    `<div class="msg in">${esc(m.resposta || "—")}<div class="meta">` +
-    `<span class="chip">${rot(m.categoria)}</span><span class="chip ${m.urgencia}">${rot(m.urgencia)}</span>` +
-    `<span class="chip st-${m.status}">${rot(m.status)}</span>` +
-    (m.fontes.length ? `<span class="chip">FAQ ${esc(m.fontes.join(", "))}</span>` : "") +
-    `<span class="chip">${esc(m.motor)}</span></div><time>${hora(m.criado_em)}</time></div>`).join("");
+  // fase com o assistente (pergunta + resposta) e fase ao vivo com o atendente, em ordem de horário.
+  // Sem quebras de linha dentro dos balões (o .msg usa white-space: pre-wrap).
+  const doAssistente = c.mensagens.map((m) => ({
+    quando: m.criado_em, ordem: 0,
+    html: `<div class="msg out">${esc(m.mensagem)}<time>${hora(m.criado_em)}</time></div>` +
+      `<div class="msg in">${esc(m.resposta || "—")}<div class="meta">` +
+      `<span class="chip">${rot(m.categoria)}</span><span class="chip ${m.urgencia}">${rot(m.urgencia)}</span>` +
+      `<span class="chip st-${m.status}">${rot(m.status)}</span>` +
+      (m.fontes.length ? `<span class="chip">FAQ ${esc(m.fontes.join(", "))}</span>` : "") +
+      `<span class="chip">${esc(m.motor)}</span></div><time>${hora(m.criado_em)}</time></div>`,
+  }));
+  const aoVivo = (c.mensagens_ao_vivo || []).map((m) => ({
+    quando: m.criado_em, ordem: 1,
+    html: m.autor === "sistema" ? `<div class="msg sys">${esc(m.texto)}</div>`
+      : m.autor === "atendente"
+        ? `<div class="msg in humano"><span class="autor">${esc(m.autor_nome || "Atendente")} · atendente</span>${esc(m.texto)}<time>${hora(m.criado_em)}</time></div>`
+        : `<div class="msg out">${esc(m.texto)}<time>${hora(m.criado_em)}</time></div>`,
+  }));
+  const transcricao = [...doAssistente, ...aoVivo]
+    .sort((a, b) => a.quando.localeCompare(b.quando) || a.ordem - b.ordem)
+    .map((x) => x.html).join("");
   const chamados = c.tickets.length
     ? c.tickets.map((t) => `<li><span class="chip ${t.prioridade}">${rot(t.prioridade)}</span>
         ${t.tipo === "oportunidade" ? "💼 Oportunidade" : "Chamado"} → <b>${rot(t.setor)}</b> · ${esc(t.motivo)}
@@ -225,4 +302,4 @@ const PAGINAS = { dashboard: carregarDashboard, tickets: carregarTickets, histor
 const carregar = PAGINAS[document.body.dataset.page];
 const ciclo = () => carregar().catch(() => toast("Servidor fora do ar. Rode: uvicorn backend.main:app"));
 ciclo();
-setInterval(() => { if (document.body.dataset.page !== "historico") ciclo(); atualizarBadge(); }, 5000);
+setInterval(() => { if (document.body.dataset.page !== "historico") ciclo(); atualizarBadge(); }, 3000);

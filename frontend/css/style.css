@@ -271,3 +271,24 @@ td .clip { max-width: 360px; overflow: hidden; text-overflow: ellipsis; display:
 .transcricao .msg .meta .chip { font-size: 10.5px; }
 .lista-chamados { margin: 0; padding-left: 18px; display: grid; gap: 6px; }
 .ver-conversa { display: inline-block; margin-top: 8px; font-size: 13px; color: var(--blue); }
+
+/* atendimento humano ao vivo */
+.msg.in.humano { border-color: #b7d4f5; background: #eef5fe; }
+.msg .autor { display: block; font-size: 11.5px; font-weight: 700; color: #1a73d1; margin-bottom: 2px; }
+.msg.sys { white-space: normal; text-align: center; max-width: 92%; }
+.ao-vivo { margin-top: 10px; border: 1px solid var(--border); border-radius: 12px; background: #f5f7fb; }
+.ao-vivo .titulo { padding: 8px 12px; font-size: 12.5px; font-weight: 700; color: #1a73d1; border-bottom: 1px solid var(--border); }
+.ao-vivo .msgs { --c-blue: #1a73d1; display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; max-height: 260px; overflow-y: auto; }
+.ao-vivo .msgs .msg { font-size: 13.5px; max-width: 80%; }
+.ao-vivo .msgs .msg.cliente { align-self: flex-start; background: #fff; border: 1px solid var(--border); }
+.ao-vivo .msgs .msg.atendente { align-self: flex-end; background: #1a73d1; color: #fff; }
+.ao-vivo .msgs .msg.atendente time { color: rgba(255,255,255,.75); }
+.ao-vivo .msgs .vazio { color: var(--muted); font-size: 13px; text-align: center; padding: 6px; }
+.ao-vivo .enviar { display: flex; gap: 8px; padding: 8px 10px; border-top: 1px solid var(--border); background: #fff; border-radius: 0 0 12px 12px; }
+.ao-vivo .enviar textarea { flex: 1; min-height: 42px; margin: 0; }
+.atendente-bar { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
+.atendente-bar input { border: 1px solid var(--border); border-radius: 10px; padding: 7px 10px; font: inherit; width: 170px; }
+.btn.danger { background: #fff; color: var(--crit); border-color: #f3c3bf; }
+.chip.st-em_atendimento_humano { background: #e0ecff; color: #1d4ed8; }
+.chip.st-nao_resolvido { background: var(--crit-bg); color: var(--crit); }
+.transcricao, .ao-vivo .msgs { --c-blue-soft: #e8f1fc; --c-navy: #0d2d6b; }

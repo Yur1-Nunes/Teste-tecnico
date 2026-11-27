@@ -43,7 +43,7 @@ Abra **http://localhost:8000**.
 |---|---|---|
 | 1. Site + chat | `/index.html` (`#chat` abre o chat direto) | Página da empresa com o balão do WhatsApp. O cliente informa o próprio nome (e, opcionalmente, o telefone); ↻ começa uma conversa nova. O chat tem botões com os casos de teste. Abrindo `/index.html#chat-trace`, cada resposta mostra os bastidores (etapas marcadas como **IA** ou **REGRA**). |
 | 2. Painel | `/dashboard.html` | Total, taxa de automação, transbordos, chamados pendentes, tempo médio e gráficos por categoria, urgência, situação e motivo. |
-| 3. Fila de chamados | `/tickets.html` | Casos que a IA **não** respondeu, ordenados por prioridade, com resumo estruturado. O atendente assume, responde e resolve. |
+| 3. Fila de chamados | `/tickets.html` | **Atendimento humano ao vivo:** o atendente informa o nome e clica em *Assumir*; o cliente vê "Atendente <nome> entrou na conversa" e o topo do chat passa a mostrar o atendente. Os dois conversam em tempo real (o bot fica em silêncio) e o atendente encerra como **Resolvido** ou **Não resolvido**. |
 | 4. Histórico | `/historico.html` | Uma linha por protocolo; ao clicar, abre a conversa completa (cliente e bot, com horário) e os chamados dela. Busca, filtros e exportação CSV (uma linha por mensagem). |
 | FAQ público | `/faq.html` | As perguntas frequentes por categoria, com busca. É a mesma base que a IA consulta. |
 
@@ -244,7 +244,10 @@ tests/test_casos.py    casos de teste automatizados
 | GET | `/api/conversas` | Conversas agrupadas por protocolo, com mensagens e chamados |
 | GET | `/api/atendimentos` | Todas as mensagens (exportação CSV) |
 | GET | `/api/tickets?status=` | Fila de chamados |
-| PATCH | `/api/tickets/{id}` | `{status, responsavel, resposta_humana}` |
+| PATCH | `/api/tickets/{id}` | `{status, responsavel}`: `em_atendimento` = assumir (avisa o cliente) |
+| POST | `/api/tickets/{id}/mensagens` | `{texto, atendente}`: atendente escreve para o cliente |
+| POST | `/api/tickets/{id}/encerrar` | `{resultado: resolvido \| nao_resolvido, atendente, observacao}` |
+| GET | `/api/conversas/{protocolo}/mensagens?depois=` | Mensagens ao vivo (o chat do cliente consulta a cada 3 s) |
 | GET | `/api/metricas` | Indicadores do painel |
 | DELETE | `/api/reset` | Limpa a base (para a demo) |
 | GET | `/docs` | Documentação interativa da API, gerada pelo FastAPI |

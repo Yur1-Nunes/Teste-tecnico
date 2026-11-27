@@ -680,6 +680,18 @@ def processar_mensagem(texto: str, nome: str | None = None, telefone: str | None
     texto, removidos = proteger_dados((texto or "").strip())
     if removidos:
         etapa("Proteção de dados", f"{' e '.join(removidos)} mascarado(s) antes da IA e do banco", "regra")
+    # Atendente humano na conversa: o bot fica em silêncio e a mensagem vai direto para o atendente.
+    ativo = db.atendente_ativo(protocolo)
+    if ativo:
+        db.adicionar_mensagem(protocolo, "cliente", texto or "(vazia)", nome)
+        etapa("Atendimento humano", f"{ativo['responsavel']} está na conversa → mensagem entregue a ele(a); "
+                                    "o assistente não responde", "regra")
+        return {"status": "com_atendente", "resposta": None, "atendente": ativo["responsavel"],
+                "protocolo": protocolo, "ticket_id": ativo["id"], "atendimento_id": None,
+                "categoria": "-", "urgencia": ativo["prioridade"], "sentimento": "-", "fontes": [],
+                "setor": ativo["setor"], "tipo": ativo["tipo"], "motivo_transbordo": None, "motor": "humano",
+                "tempo_ms": int((time.perf_counter() - t0) * 1000), "etapas": etapas}
+
     historico = db.historico_conversa(protocolo)  # memória: últimas trocas desta conversa
     vocativo = f", {nome.split()[0]}" if nome and nome.strip() else ""
 

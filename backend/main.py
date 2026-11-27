@@ -15,6 +15,15 @@ from pydantic import BaseModel  # noqa: E402
 from . import automation, database as db, llm  # noqa: E402
 
 app = FastAPI(title="Dino Tech · Atendimento com IA", version="1.0")
+
+
+@app.middleware("http")
+async def sem_cache(request, call_next):
+    """Páginas, scripts e estilos sempre na versão mais recente (evita tela antiga em cache do navegador)."""
+    resposta = await call_next(request)
+    if not request.url.path.startswith("/api/"):
+        resposta.headers["Cache-Control"] = "no-cache"
+    return resposta
 db.init_db()
 
 
@@ -102,11 +111,68 @@ def tickets(status: str | None = None):
 
 @app.patch("/api/tickets/{ticket_id}")
 def atualizar_ticket(ticket_id: int, u: TicketUpdate):
-    if u.status not in ("aberto", "em_atendimento", "resolvido"):
+    if u.status not in ("aberto", "em_atendimento", "resolvido", "nao_resolvido"):
         raise HTTPException(400, "status inválido")
-    if not db.atualizar_ticket(ticket_id, u.status, u.responsavel, u.resposta_humana):
+    t = db.obter_ticket(ticket_id)
+    if not t:
         raise HTTPException(404, "ticket não encontrado")
+    if u.status == "em_atendimento" and not (u.responsavel or "").strip():
+        raise HTTPException(400, "informe o nome do atendente")
+    db.atualizar_ticket(ticket_id, u.status, u.responsavel, u.resposta_humana)
+    if u.status == "em_atendimento" and t["status"] != "em_atendimento" and t["protocolo"]:
+        # o cliente vê no chat que uma pessoa assumiu
+        db.adicionar_mensagem(t["protocolo"], "sistema", f"Atendente {u.responsavel.strip()} entrou na conversa.")
     return {"ok": True}
+
+
+class MensagemAtendente(BaseModel):
+    texto: str
+    atendente: str
+
+
+@app.post("/api/tickets/{ticket_id}/mensagens")
+def mensagem_do_atendente(ticket_id: int, m: MensagemAtendente):
+    """O atendente escreve para o cliente (o chat do cliente recebe em poucos segundos)."""
+    t = db.obter_ticket(ticket_id)
+    if not t or not t["protocolo"]:
+        raise HTTPException(404, "ticket não encontrado")
+    if t["status"] != "em_atendimento":
+        raise HTTPException(400, "assuma o atendimento antes de escrever")
+    if not m.texto.strip():
+        raise HTTPException(400, "mensagem vazia")
+    return {"id": db.adicionar_mensagem(t["protocolo"], "atendente", m.texto.strip(), m.atendente.strip())}
+
+
+class Encerramento(BaseModel):
+    resultado: str  # resolvido | nao_resolvido
+    atendente: str
+    observacao: str | None = None
+
+
+@app.post("/api/tickets/{ticket_id}/encerrar")
+def encerrar_atendimento(ticket_id: int, e: Encerramento):
+    """Encerra o atendimento humano como resolvido ou não resolvido; o bot volta a responder o cliente."""
+    t = db.obter_ticket(ticket_id)
+    if not t:
+        raise HTTPException(404, "ticket não encontrado")
+    if e.resultado not in ("resolvido", "nao_resolvido"):
+        raise HTTPException(400, "resultado inválido")
+    db.atualizar_ticket(ticket_id, e.resultado, e.atendente, e.observacao)
+    if t["protocolo"]:
+        aviso = (f"{e.atendente} encerrou o atendimento. Obrigado pelo contato! Se precisar de algo mais, "
+                 "é só chamar por aqui." if e.resultado == "resolvido" else
+                 f"{e.atendente} encerrou esta etapa do atendimento, mas seu caso continua registrado "
+                 f"(protocolo {t['protocolo']}) e a nossa equipe vai seguir acompanhando.")
+        db.adicionar_mensagem(t["protocolo"], "sistema", aviso)
+    return {"ok": True}
+
+
+@app.get("/api/conversas/{protocolo}/mensagens")
+def mensagens_ao_vivo(protocolo: str, depois: int = 0):
+    """Novidades da conversa ao vivo (o chat do cliente consulta a cada poucos segundos)."""
+    ativo = db.atendente_ativo(protocolo)
+    return {"mensagens": db.mensagens_da_conversa(protocolo, depois),
+            "atendente": ativo["responsavel"] if ativo else None}
 
 
 @app.get("/api/metricas")

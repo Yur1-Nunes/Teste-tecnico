@@ -59,6 +59,15 @@ def init_db():
                 cliente_nome    TEXT,
                 cliente_telefone TEXT
             );
+            -- conversa ao vivo com o atendente humano (e avisos do sistema: "entrou na conversa", "encerrou")
+            CREATE TABLE IF NOT EXISTS mensagens (
+                id              INTEGER PRIMARY KEY AUTOINCREMENT,
+                protocolo       TEXT NOT NULL,
+                criado_em       TEXT NOT NULL,
+                autor           TEXT NOT NULL,   -- cliente | atendente | sistema
+                autor_nome      TEXT,
+                texto           TEXT NOT NULL
+            );
             """
         )
         # migração de bancos criados antes das colunas novas
@@ -179,6 +188,36 @@ def chamado_aberto_da_conversa(protocolo: str | None) -> dict | None:
     return dict(r) if r else None
 
 
+# ------------------------------------------------------------------ atendimento humano ao vivo
+
+def adicionar_mensagem(protocolo: str, autor: str, texto: str, autor_nome: str | None = None) -> int:
+    with _conn() as c:
+        return c.execute("INSERT INTO mensagens (protocolo, criado_em, autor, autor_nome, texto) VALUES (?,?,?,?,?)",
+                         (protocolo, _now(), autor, autor_nome, texto)).lastrowid
+
+
+def mensagens_da_conversa(protocolo: str, depois: int = 0) -> list[dict]:
+    with _conn() as c:
+        return [dict(r) for r in c.execute("SELECT * FROM mensagens WHERE protocolo=? AND id>? ORDER BY id",
+                                           (protocolo, depois)).fetchall()]
+
+
+def atendente_ativo(protocolo: str | None) -> dict | None:
+    """Chamado desta conversa que está sendo atendido agora por uma pessoa (o bot fica em silêncio)."""
+    if not protocolo:
+        return None
+    with _conn() as c:
+        r = c.execute("""SELECT * FROM tickets WHERE protocolo=? AND status='em_atendimento'
+                         ORDER BY id DESC LIMIT 1""", (protocolo,)).fetchone()
+    return dict(r) if r else None
+
+
+def obter_ticket(ticket_id: int) -> dict | None:
+    with _conn() as c:
+        r = c.execute("SELECT * FROM tickets WHERE id=?", (ticket_id,)).fetchone()
+    return dict(r) if r else None
+
+
 def anexar_ao_chamado(ticket_id: int, mensagem: str, prioridade: str):
     """Acrescenta a nova mensagem do cliente ao resumo do chamado (sem abrir outro protocolo)."""
     with _conn() as c:
@@ -206,6 +245,10 @@ def listar_conversas(limite: int = 300) -> list[dict]:
     with _conn() as c:
         msgs = [dict(r) for r in c.execute("SELECT * FROM atendimentos ORDER BY id").fetchall()]
         tks = [dict(r) for r in c.execute("SELECT * FROM tickets ORDER BY id").fetchall()]
+        ao_vivo = [dict(r) for r in c.execute("SELECT * FROM mensagens ORDER BY id").fetchall()]
+    humanas: dict[str, list[dict]] = {}
+    for m in ao_vivo:
+        humanas.setdefault(m["protocolo"], []).append(m)
     conversas: dict[str, list[dict]] = {}
     for m in msgs:
         m["fontes"] = json.loads(m["fontes"] or "[]")
@@ -221,7 +264,11 @@ def listar_conversas(limite: int = 300) -> list[dict]:
         principal = max(ms, key=lambda m: ORDEM_URGENCIA.get(m["urgencia"], 0))  # a mensagem mais urgente
         tickets = tickets_por_protocolo.get(ultima["protocolo"] or "", [])
         abertos = [t for t in tickets if t["status"] != "resolvido"]
-        if abertos:
+        ao_vivo_conv = humanas.get(ultima["protocolo"] or "", [])
+        ultima_atividade = max([ultima["criado_em"]] + [m["criado_em"] for m in ao_vivo_conv])
+        if any(t["status"] == "em_atendimento" for t in tickets):
+            status = "em_atendimento_humano"
+        elif abertos:
             status = ("encaminhado_comercial" if all(t["tipo"] == "oportunidade" for t in abertos)
                       else "transbordo_humano")
         elif tickets:
@@ -234,9 +281,11 @@ def listar_conversas(limite: int = 300) -> list[dict]:
             "cliente_telefone": next((m["cliente_telefone"] for m in reversed(ms) if m["cliente_telefone"]), None),
             "canal": ultima["canal"],
             "inicio": ms[0]["criado_em"],
-            "ultima_atividade": ultima["criado_em"],
-            "qtd_mensagens": len(ms),
-            "ultima_mensagem": ultima["mensagem"],
+            "ultima_atividade": ultima_atividade,
+            "qtd_mensagens": len(ms) + sum(1 for m in ao_vivo_conv if m["autor"] == "cliente"),
+            "ultima_mensagem": next((m["texto"] for m in reversed(ao_vivo_conv) if m["autor"] == "cliente"),
+                                    ultima["mensagem"]),
+            "mensagens_ao_vivo": ao_vivo_conv,
             "urgencia": principal["urgencia"],
             "categoria": principal["categoria"],
             "status": status,
@@ -255,10 +304,14 @@ def listar_tickets(status: str | None = None) -> list[dict]:
     if status:
         sql += " WHERE t.status = ?"
         params = (status,)
-    sql += """ ORDER BY CASE t.status WHEN 'aberto' THEN 0 WHEN 'em_atendimento' THEN 1 ELSE 2 END,
+    sql += """ ORDER BY CASE t.status WHEN 'em_atendimento' THEN 0 WHEN 'aberto' THEN 1 WHEN 'nao_resolvido' THEN 2
+               ELSE 3 END,
                CASE t.prioridade WHEN 'critica' THEN 0 WHEN 'alta' THEN 1 WHEN 'media' THEN 2 ELSE 3 END, t.id DESC"""
     with _conn() as c:
-        return [dict(r) for r in c.execute(sql, params).fetchall()]
+        tickets = [dict(r) for r in c.execute(sql, params).fetchall()]
+    for t in tickets:  # conversa ao vivo de cada chamado (para o atendente ver e responder)
+        t["mensagens_ao_vivo"] = mensagens_da_conversa(t["protocolo"]) if t["protocolo"] else []
+    return tickets
 
 
 def atualizar_ticket(ticket_id: int, status: str, responsavel: str | None, resposta_humana: str | None) -> bool:
@@ -318,4 +371,4 @@ def metricas() -> dict:
 def limpar_tudo():
     with _conn() as c:
         c.executescript("DELETE FROM tickets; DELETE FROM atendimentos; DELETE FROM conversas; "
-                        "DELETE FROM sqlite_sequence;")
+                        "DELETE FROM mensagens; DELETE FROM sqlite_sequence;")
