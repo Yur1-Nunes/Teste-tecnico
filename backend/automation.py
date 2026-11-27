@@ -463,6 +463,8 @@ def escolha_de_menu(texto: str, historico: list[dict]) -> str | None:
     return None
 
 
+MSG_TRANSFERENCIA = ("Perfeito{nome}, já anotei o assunto. Vou te transferir agora para um dos nossos atendentes "
+                     "(protocolo {t}), que já vai chegar sabendo do seu caso.")
 MSG_TRIAGEM = ("Claro{nome}, posso te passar para um atendente! Antes, me adianta o assunto? Muitas vezes eu "
                "consigo resolver na hora e, se não der, o atendente já chega sabendo de tudo.")
 TERMOS_INSISTENCIA = ["agora", "ja falei", "ja disse", "so quero", "atendente", "humano", "pessoa", "nao quero robo",
@@ -624,6 +626,8 @@ REGRAS OBRIGATÓRIAS:
 - NÃO escreva números, prazos, valores, horários nem protocolo (o sistema acrescenta esses fatos).
 - NÃO diga que acionou, chamou ou encaminhou alguém (o sistema já informa isso logo depois do seu texto).
 - Só cumprimente ("olá", "oi") se for a primeira mensagem da conversa.
+- NÃO pergunte algo que o cliente já explicou na conversa anterior; se ele já deu o assunto/detalhes, deixe a
+  pergunta vazia.
 - NÃO prometa reembolso, desconto, cancelamento, alteração de contrato nem que o problema será resolvido.
 - NÃO peça CPF, senha nem dados de cartão.
 - Não se justifique nem culpe o cliente. Português do Brasil, sem markdown, sem exageros.
@@ -908,6 +912,10 @@ def processar_mensagem(texto: str, nome: str | None = None, telefone: str | None
         elif (motivo not in PRIORIDADE_FIXA and tipo == "chamado"
               and ORDEM_URGENCIA[resultado["urgencia"]] > ORDEM_URGENCIA[prioridade]):
             prioridade = resultado["urgencia"]  # nunca rebaixa uma urgência maior
+        if motivo == "pedido_humano" and triado:
+            # o bot já perguntou o assunto antes: agora só transfere, sem perguntar de novo
+            msg, chave_msg = MSG_TRANSFERENCIA, None
+            etapa("Triagem", "Assunto já informado → transfere sem repetir a pergunta", "regra")
         if motivo == "cancelamento_reembolso" and _tem(n, TERMOS_IRRITACAO):
             # ameaça de cancelar com insatisfação: mensagem de retenção (prioridade alta, como na política)
             msg, chave_msg = MSG_RETENCAO, "retencao"

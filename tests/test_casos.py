@@ -118,6 +118,18 @@ def rodar() -> bool:
     ok_total &= not erros
     mostrar("Atendente → insiste", r2, erros)
 
+    # caso real: o cliente já disse o assunto → transfere sem perguntar de novo
+    tel = "+55 11 91111-0006"
+    enviar("quero falar com um atendente pra entender melhor", tel)
+    r = enviar("apenas sobre contratação dúvida mais técnica que gostaria de falar com o atendente", tel)
+    erros = []
+    if not r["ticket_id"]:
+        erros.append("não transferiu")
+    if "?" in r["resposta"]:
+        erros.append(f"perguntou de novo: {r['resposta']}")
+    ok_total &= not erros
+    mostrar("Atendente → assunto → transfere", r, erros)
+
     tel = "+55 11 91111-0004"
     enviar("quero falar com um atendente", tel)
     r = enviar("minha internet está muito lenta desde ontem", tel)
