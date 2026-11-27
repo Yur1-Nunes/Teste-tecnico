@@ -198,6 +198,29 @@ def rodar() -> bool:
     ok_total &= not erros
     mostrar("Menu de serviços → vazia → escolha", r, erros)
 
+    # caso real: "poderia me direcionar" → pede o setor; após a triagem, "h" não é assunto
+    tel = "+55 11 92222-0101"
+    rd = enviar("poderia me direcionar", tel)
+    enviar("falar com um atendente", tel)
+    rh = enviar("h", tel)
+    ri = enviar("quero falar agora", tel)
+    erros = []
+    if "suporte técnico, comercial ou financeiro" not in rd["resposta"]:
+        erros.append(f"'direcionar' não entendido: {rd['resposta'][:60]}")
+    if rh["ticket_id"] or "anotei" in rh["resposta"]:
+        erros.append(f"'h' tratado como assunto: {rh['resposta'][:60]}")
+    if not ri["ticket_id"] or "anotei o assunto" in ri["resposta"]:
+        erros.append(f"insistência sem assunto: {ri['resposta'][:70]}")
+    ok_total &= not erros
+    mostrar("Direcionar → 'h' → insiste", ri, erros)
+    # após a triagem, assunto que o FAQ não cobre → transfere (sem "não tenho essa informação")
+    tel = "+55 11 92222-0102"
+    enviar("falar com um atendente", tel)
+    r = enviar("é sobre contratação de suporte", tel)
+    erros = [] if r["ticket_id"] and "anotei o assunto" in r["resposta"] else [f"veio: {r['resposta'][:70]}"]
+    ok_total &= not erros
+    mostrar("Triagem → assunto fora do FAQ", r, erros)
+
     # protocolo de 6 dígitos desde a primeira mensagem
     print("\nProtocolo:")
     import re as _re

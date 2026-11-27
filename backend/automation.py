@@ -125,6 +125,7 @@ PALAVRAS_GENERICAS = {
     "voce", "nao", "esta", "estou", "meu", "minha", "com", "uma", "que", "aqui", "agora", "tem", "ter", "pra", "para",
     "algo", "nada", "tudo", "mesmo", "outra", "vez", "ainda", "sim", "ok", "pode", "podem", "posso", "seria",
     "saber", "fazem", "faz", "sobre", "seu", "sua", "seus", "suas", "meus", "minhas",
+    "poderia", "poderiam", "direcionar", "direciona", "encaminhar", "encaminha", "transferir", "transfere", "setor",
     # equipamento sem sintoma ("Preciso de ajuda com meu computador.") → falta dizer o que está acontecendo
     "computador", "computadores", "notebook", "notebooks", "pc", "maquina", "impressora", "impressoras",
     "equipamento", "equipamentos", "celular",
@@ -217,7 +218,8 @@ def esclarecimento(n: str, vocativo: str) -> str | None:
     if _tem(n, ["custa", "preco", "valor", "valores", "quanto"]):
         return (f"Posso te ajudar com valores{vocativo}! Você quer saber dos planos de suporte (por usuário), "
                 "do atendimento avulso ou de um projeto específico?")
-    if _tem(n, ["falar", "alguem", "atendente", "solicitacao", "solicitar"]):
+    if _tem(n, ["falar", "alguem", "atendente", "solicitacao", "solicitar", "direcionar", "direciona",
+                "encaminhar", "encaminha", "transferir", "transfere", "setor"]):
         return (f"Claro{vocativo}! Para te direcionar para a pessoa certa, me conta o assunto: é suporte técnico, "
                 "comercial ou financeiro?")
     if _tem(n, ["problema", "funciona", "sistema", "rede", "acontecendo", "novamente", "resolver", "erro"]):
@@ -530,6 +532,8 @@ def escolha_de_menu(texto: str, historico: list[dict]) -> str | None:
     return None
 
 
+MSG_TRANSFERENCIA_DIRETA = ("Certo{nome}! Vou te transferir agora para um dos nossos atendentes "
+                            "(protocolo {t}).")
 MSG_TRANSFERENCIA = ("Perfeito{nome}, já anotei o assunto. Vou te transferir agora para um dos nossos atendentes "
                      "(protocolo {t}), que já vai chegar sabendo do seu caso.")
 MSG_TRIAGEM = ("Claro{nome}, posso te passar para um atendente! Antes, me adianta o assunto? Muitas vezes eu "
@@ -857,7 +861,8 @@ def processar_mensagem(texto: str, nome: str | None = None, telefone: str | None
         etapa("Registro", f"Atendimento #{atendimento_id} salvo no SQLite", "regra")
         return {**resultado, "atendimento_id": atendimento_id, "ticket_id": None, "protocolo": protocolo,
                 "etapas": etapas}
-    if len(re.findall(r"[a-zA-ZÀ-ÿ]", texto)) < 2:
+    legivel = len(re.findall(r"[a-zA-ZÀ-ÿ]", texto)) >= 2
+    if not legivel:
         etapa("Validação", "Mensagem vazia ou sem texto legível", "regra")
         cls, motor = {"categoria": "ambigua", "urgencia": "baixa", "sentimento": "neutro",
                       "encaminhamento": "nenhum", "resumo": "Mensagem vazia/ilegível"}, "regras"
@@ -916,7 +921,7 @@ def processar_mensagem(texto: str, nome: str | None = None, telefone: str | None
         motivo, triagem = None, True
         etapa("Triagem", "Pedido de atendente → antes, pergunta o assunto para tentar resolver", "regra")
     elif (triado and not chamado_atual and motivo is None and texto
-          and (mensagem_vaga(texto) or _tem(n, TERMOS_INSISTENCIA))):
+          and legivel and (mensagem_vaga(texto) or _tem(n, TERMOS_INSISTENCIA))):
         motivo, porque = "pedido_humano", "cliente insistiu depois da triagem"
         etapa("Triagem", "Cliente insistiu ou não trouxe assunto novo → chama o atendente", "regra")
     if triagem:
@@ -945,7 +950,11 @@ def processar_mensagem(texto: str, nome: str | None = None, telefone: str | None
                 resultado["resposta"] = " ".join(filter(None, conv))
             else:
                 etapa("Resposta", "Mensagem ambígua → pedido de esclarecimento (sem chamado)", "regra")
-                if not texto and historico:  # mensagem vazia no meio da conversa (ex.: Enter sem querer)
+                if texto and not legivel:  # sem texto legível ("h", "??", "...")
+                    resultado["resposta"] = (f"Não consegui entender sua mensagem{vocativo}. Pode escrever de novo, "
+                                             "em poucas palavras?" + (" Se preferir, é só dizer \"atendente\" que "
+                                             "eu te transfiro." if triado else ""))
+                elif not texto and historico:  # mensagem vazia no meio da conversa (ex.: Enter sem querer)
                     resultado["resposta"] = (f"Sua mensagem chegou vazia{vocativo}. Pode escrever de novo, por "
                                              "favor? Se for sobre a pergunta anterior, é só responder a ela.")
                 else:
@@ -1010,9 +1019,11 @@ def processar_mensagem(texto: str, nome: str | None = None, telefone: str | None
         elif (motivo not in PRIORIDADE_FIXA and tipo == "chamado"
               and ORDEM_URGENCIA[resultado["urgencia"]] > ORDEM_URGENCIA[prioridade]):
             prioridade = resultado["urgencia"]  # nunca rebaixa uma urgência maior
-        if motivo == "pedido_humano" and triado:
+        if triado and motivo in ("pedido_humano", "sem_cobertura_kb", "baixa_confianca"):
             # o bot já perguntou o assunto antes: agora só transfere, sem perguntar de novo
-            msg, chave_msg = MSG_TRANSFERENCIA, None
+            # "já anotei o assunto" só quando o cliente disse um assunto; se só insistiu, transfere direto
+            msg = MSG_TRANSFERENCIA_DIRETA if mensagem_vaga(texto) else MSG_TRANSFERENCIA
+            chave_msg = None
             etapa("Triagem", "Assunto já informado → transfere sem repetir a pergunta", "regra")
         if motivo == "cancelamento_reembolso" and _tem(n, TERMOS_IRRITACAO):
             # ameaça de cancelar com insatisfação: mensagem de retenção (prioridade alta, como na política)
