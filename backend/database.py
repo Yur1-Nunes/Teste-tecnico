@@ -160,6 +160,15 @@ def historico_conversa(protocolo: str | None, limite: int = 4) -> list[dict]:
     return [dict(r) for r in rows][::-1]
 
 
+def houve_triagem(protocolo: str | None) -> bool:
+    """O bot já perguntou o assunto antes de chamar um atendente nesta conversa?"""
+    if not protocolo:
+        return False
+    with _conn() as c:
+        return c.execute("SELECT 1 FROM atendimentos WHERE protocolo=? AND motivo_transbordo='triagem_atendente'",
+                         (protocolo,)).fetchone() is not None
+
+
 def chamado_aberto_da_conversa(protocolo: str | None) -> dict | None:
     """Chamado/oportunidade ainda não resolvido desta conversa."""
     if not protocolo:

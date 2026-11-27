@@ -46,8 +46,8 @@ CASOS = [
      "status": "encaminhado_comercial", "setor": "comercial", "tipo": "oportunidade", "urgencia": "media"},
     {"desc": "Falar com vendedor", "msg": "Quero falar com um vendedor, por favor.",
      "status": "encaminhado_comercial", "setor": "comercial", "tipo": "oportunidade", "urgencia": "media"},
-    {"desc": "Pedir atendente humano", "msg": "quero falar com um atendente",
-     "status": "transbordo_humano", "setor": "atendimento", "tipo": "chamado"},
+    # pedir atendente: primeiro o bot pergunta o assunto (triagem), sem abrir chamado ainda
+    {"desc": "Pedir atendente (triagem)", "msg": "quero falar com um atendente", "status": "aguardando_cliente"},
     {"desc": "Ameaça jurídica (Procon)", "msg": "Vou abrir reclamação no Procon se não resolverem a cobrança em duplicidade.",
      "status": "transbordo_humano", "urgencia": "critica"},
     {"desc": "Fora do escopo", "msg": "Qual a previsão do tempo pra amanhã?",
@@ -109,9 +109,33 @@ def rodar() -> bool:
     tel = "+55 11 91111-0003"
     r1 = enviar("quero falar com um atendente", tel)
     r2 = enviar("quero falar agora", tel)
-    erros = [] if r2["ticket_id"] == r1["ticket_id"] else [f"veio {r2['status']} protocolo {r2['ticket_id']}"]
+    erros = []
+    if r1["ticket_id"]:
+        erros.append("abriu chamado antes de perguntar o assunto")
+    if not r2["ticket_id"] or r2["setor"] != "atendimento":
+        erros.append(f"cliente insistiu e não chamou o atendente: {r2['status']}")
     ok_total &= not erros
-    mostrar("Atendente + 'falar agora'", r2, erros)
+    mostrar("Atendente → insiste", r2, erros)
+
+    tel = "+55 11 91111-0004"
+    enviar("quero falar com um atendente", tel)
+    r = enviar("minha internet está muito lenta desde ontem", tel)
+    erros = [] if r["status"] == "respondido_ia" and not r["ticket_id"] else [f"veio {r['status']}"]
+    ok_total &= not erros
+    mostrar("Atendente → assunto no FAQ", r, erros)
+
+    tel = "+55 11 91111-0005"
+    r1 = enviar("Quero cancelar meu contrato", tel)
+    r2 = enviar("o sistema vive lento e travando", tel)
+    erros = []
+    if not r1["ticket_id"]:
+        erros.append("cancelamento sem chamado para análise humana")
+    if r2["status"] != "respondido_ia":
+        erros.append(f"motivo do cancelamento não foi respondido: {r2['status']}")
+    if r1["protocolo"] not in r2["resposta"]:
+        erros.append("não lembrou que o pedido continua com a equipe")
+    ok_total &= not erros
+    mostrar("Cancelar → motivo resolvível", r2, erros)
 
     tel = "+55 11 91111-0002"
     enviar("Quanto custa o plano Profissional?", tel)
