@@ -432,7 +432,7 @@ TERMOS_INSISTENCIA = ["agora", "ja falei", "ja disse", "so quero", "atendente", 
                       "nao resolveu", "nao ajudou", "prefiro falar", "nao quero falar com voce"]
 MSG_JA_EM_ATENDIMENTO = ("Pode deixar{nome}: já estou te transferindo para um dos nossos atendentes (protocolo {t}) e "
                          "acrescentei esta mensagem ao seu atendimento, para ninguém precisar perguntar de novo.")
-MSG_AMBIGUA = ("Olá! Quero te ajudar, mas preciso de um pouco mais de detalhe. 😊 Você precisa de: "
+MSG_AMBIGUA = ("Olá{nome}! Quero te ajudar, mas preciso de um pouco mais de detalhe. 😊 Você precisa de: "
                "1) suporte técnico ou abrir um chamado, 2) conhecer nossos serviços, planos e orçamentos, ou "
                "3) ajuda com pagamentos e contratos? Pode descrever o que aconteceu.")
 MSG_FORA_ESCOPO = ("Esse assunto não faz parte dos serviços da Dino Tech, então precisa de um atendimento "
@@ -792,7 +792,7 @@ def processar_mensagem(texto: str, nome: str | None = None, telefone: str | None
                 resultado["resposta"] = " ".join(filter(None, conv))
             else:
                 etapa("Resposta", "Mensagem ambígua → pedido de esclarecimento (sem chamado)", "regra")
-                resultado["resposta"] = (MSG_AMBIGUA if not historico else f"Não entendi bem{vocativo}. Pode me "
+                resultado["resposta"] = (MSG_AMBIGUA.format(nome=vocativo) if not historico else f"Não entendi bem{vocativo}. Pode me "
                                          "explicar com um pouco mais de detalhe o que você precisa?")
     elif cls["categoria"] == "fora_escopo":
         conv = conversar("fora_escopo", texto, nome, historico)
