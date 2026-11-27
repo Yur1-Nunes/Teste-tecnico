@@ -15,7 +15,7 @@ CASOS = [
     ("Dúvida simples", "Mariana Souza", "+55 11 98888-1201",
      "Olá! Gostaria de saber quais serviços a Dino Tech oferece."),
     ("Dúvida simples", "Bruno Carvalho", "+55 21 97777-1202",
-     "Quanto custa o plano Profissional?"),
+     "Quanto custa o plano híbrido?"),
     ("Fora da base de conhecimento", "Camila Duarte", "+55 31 96666-1203",
      "Vocês desenvolvem aplicativos para celular?"),
     ("Cliente irritado", "Diego Martins", "+55 41 95555-1204",

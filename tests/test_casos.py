@@ -15,7 +15,7 @@ from backend.main import app  # noqa: E402
 # Cada caso: mensagem + o que se espera (status, categoria, fonte citada, setor, tipo, urgência).
 CASOS = [
     # --- respondidos automaticamente pelo FAQ
-    {"desc": "Dúvida comercial simples", "msg": "Quanto custa o plano Profissional? Tem desconto no pagamento anual?",
+    {"desc": "Dúvida comercial simples", "msg": "Quanto custa o plano híbrido? Tem desconto no pagamento anual?",
      "status": "respondido_ia", "categoria": "duvida_comercial", "fonte": "PRC-01"},
     {"desc": "Suporte técnico coberto", "msg": "Esqueci minha senha e não consigo acessar minha conta",
      "status": "respondido_ia", "categoria": "suporte_tecnico", "fonte": "SUP-01"},
@@ -164,7 +164,7 @@ def rodar() -> bool:
     mostrar("Cancelar → motivo resolvível", r2, erros)
 
     tel = "+55 11 91111-0002"
-    enviar("Quanto custa o plano Profissional?", tel)
+    enviar("Quanto custa o plano híbrido?", tel)
     r = enviar("e qual o mínimo de usuários?", tel)
     erros = [] if r["status"] == "respondido_ia" and "PRC-01" in r["fontes"] else [f"veio {r['status']} {r['fontes']}"]
     ok_total &= not erros
@@ -237,7 +237,7 @@ def rodar() -> bool:
 
     # "sim" depois de "Posso te ajudar com mais alguma coisa?" → pergunta em que (não "não entendi")
     tel = "+55 11 92222-0250"
-    enviar("Quanto custa o plano Profissional?", tel)
+    enviar("Quanto custa o plano híbrido?", tel)
     r = enviar("sim", tel)
     erros = [] if "em que mais posso te ajudar" in r["resposta"] else [f"'sim' não entendido: {r['resposta'][:60]}"]
     ok_total &= not erros
@@ -313,7 +313,7 @@ def rodar() -> bool:
     print("\nProtocolo:")
     import re as _re
     p = client.post("/api/conversas", json={"nome": "Teste"}).json()["protocolo"]
-    r1 = client.post("/api/mensagens", json={"mensagem": "Quanto custa o plano Profissional?", "protocolo": p}).json()
+    r1 = client.post("/api/mensagens", json={"mensagem": "Quanto custa o plano híbrido?", "protocolo": p}).json()
     r2 = client.post("/api/mensagens", json={"mensagem": "Quero cancelar o contrato", "protocolo": p}).json()
     erros = []
     if not _re.fullmatch(r"\d{6}", p):
@@ -375,7 +375,7 @@ def test_casos():
 
 def test_bloqueia_valores_inventados():
     artigo = [a for a in automation.KB if a["id"] == "PRC-01"]
-    assert automation.valores_fora_da_fonte("O plano Profissional custa R$ 149 por usuário.", artigo) == []
+    assert automation.valores_fora_da_fonte("O plano híbrido custa R$ 149 por usuário.", artigo) == []
     assert automation.valores_fora_da_fonte("No anual você tem 10% de desconto.", artigo) == []
     # total calculado pela IA (5 x 149) e desconto criado: precisam ser bloqueados
     assert automation.valores_fora_da_fonte("Para 5 usuários fica R$ 745 por mês.", artigo) == ["R$ 745"]

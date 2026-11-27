@@ -4,7 +4,7 @@ const body = $("#chatBody");
 
 // Casos de teste do desafio — um clique envia a mensagem.
 const CASOS = [
-  ["💰 Dúvida simples", "Quanto custa o plano Profissional? Tem desconto no pagamento anual?"],
+  ["💰 Dúvida simples", "Quanto custa o plano híbrido? Tem desconto no pagamento anual?"],
   ["🔑 Suporte", "Esqueci minha senha e não consigo acessar minha conta"],
   ["☁️ Nuvem", "Vocês fazem migração para a nuvem AWS?"],
   ["⏱️ SLA", "Qual o prazo de atendimento de um chamado?"],

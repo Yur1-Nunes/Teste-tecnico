@@ -60,8 +60,8 @@
     "secao": "Preços e orçamentos",
     "categoria": "duvida_comercial",
     "pergunta": "Quanto custam os planos de suporte?",
-    "palavras_chave": ["quanto custa", "custa", "preco", "precos", "valor", "valores", "plano", "planos", "mensalidade", "tabela", "essencial", "profissional", "enterprise", "anual"],
-    "conteudo": "Planos de suporte gerenciado, por usuário/mês: Essencial R$ 89 (suporte remoto em horário comercial), Profissional R$ 149 (remoto + 4 visitas presenciais/mês + monitoramento de servidores) e Enterprise sob consulta (cobertura 24x7 e técnico dedicado). Mínimo de 5 usuários. No pagamento anual há 10% de desconto."
+    "palavras_chave": ["quanto custa", "custa", "preco", "precos", "valor", "valores", "plano", "planos", "mensalidade", "tabela", "plano remoto", "hibrido", "plano hibrido", "sob demanda", "24x7", "anual"],
+    "conteudo": "Plano remoto: R$89,00 (suporte remoto em horário comercial). Plano híbrido: R$149,00 (remoto + 4 visitas presenciais/mês + monitoramento de servidores). Sob demanda / avulso (cobertura 24x7 e técnico dedicado). Mínimo de 5 usuários. No pagamento anual há 10% de desconto."
   },
   {
     "id": "PRC-02",
@@ -141,7 +141,7 @@
     "categoria": "duvida_comercial",
     "pergunta": "Qual é o prazo de atendimento dos chamados (SLA)?",
     "palavras_chave": ["sla", "tempo de resposta", "tempo de atendimento", "prazo de atendimento", "demora para atender", "quanto demora"],
-    "conteudo": "Prazos para início do atendimento: prioridade crítica (operação parada) em até 1 hora; alta em até 4 horas; média em até 8 horas úteis; baixa em até 2 dias úteis. No plano Enterprise o SLA crítico vale 24x7."
+    "conteudo": "Prazos para início do atendimento: prioridade crítica (operação parada) em até 1 hora; alta em até 4 horas; média em até 8 horas úteis; baixa em até 2 dias úteis. No plano sob demanda / avulso o atendimento crítico vale 24x7."
   },
   {
     "id": "PRZ-03",

@@ -330,7 +330,7 @@ Dados faltantes: ...
 ## 9. Conversa: protocolo, memória e triagem
 
 - **Protocolo de 6 dígitos desde a primeira mensagem.** É informado **uma única vez** na conversa. Chamados, oportunidades e mensagens seguintes usam o mesmo número, e o painel busca por ele.
-- **Memória por protocolo.** O assistente considera as últimas 4 trocas da conversa. Perguntas de continuação funcionam: "Quanto custa o Profissional?" → "e qual o mínimo de usuários?" → "O mínimo é de 5 usuários."
+- **Memória por protocolo.** O assistente considera as últimas 4 trocas da conversa. Perguntas de continuação funcionam: "Quanto custa o plano híbrido?" → "e qual o mínimo de usuários?" → "O mínimo é de 5 usuários."
 - **Um chamado por assunto.** Se já existe chamado aberto e o cliente manda mais mensagens, elas são **anexadas ao mesmo chamado**, sem abrir outro e sem repetir a mesma frase. Se o cliente reclamar de novo, a prioridade é reforçada.
 - **Triagem antes de transferir.** Em "quero falar com um atendente", o assistente pergunta o assunto ("muitas vezes eu consigo resolver na hora"). Se o FAQ resolver, responde e oferece o atendente. Se o cliente insistir ou não trouxer assunto novo, transfere direto, **sem perguntar de novo**.
 - **Menus numerados entendidos.** Quando o assistente oferece "1) suporte técnico, 2) serviços..., 3)...", o cliente pode responder "1", "2" ou a palavra.
@@ -363,8 +363,8 @@ Cada item tem:
   "secao": "Preços e orçamentos",
   "categoria": "duvida_comercial",
   "pergunta": "Quanto custam os planos de suporte?",
-  "palavras_chave": ["quanto custa", "preco", "valor", "plano", "mensalidade", "profissional", "anual"],
-  "conteudo": "Planos de suporte gerenciado, por usuário/mês: Essencial R$ 89 (...), Profissional R$ 149 (...) e Enterprise sob consulta (...). Mínimo de 5 usuários. No pagamento anual há 10% de desconto."
+  "palavras_chave": ["quanto custa", "preco", "valor", "plano", "plano remoto", "plano hibrido", "anual"],
+  "conteudo": "Plano remoto: R$89,00 (...). Plano híbrido: R$149,00 (...). Sob demanda / avulso (...). Mínimo de 5 usuários. No pagamento anual há 10% de desconto."
 }
 ```
 
@@ -484,7 +484,7 @@ Exemplo de resposta de `POST /api/mensagens`:
 ```json
 {
   "status": "respondido_ia",
-  "resposta": "Olá, Ana! O plano Profissional custa R$ 149 por usuário/mês... Ficou alguma dúvida?",
+  "resposta": "Olá, Ana! Plano híbrido: R$149,00 (remoto + 4 visitas presenciais/mês...)... Ficou alguma dúvida?",
   "categoria": "duvida_comercial",
   "urgencia": "baixa",
   "sentimento": "neutro",
@@ -590,7 +590,7 @@ python -m tests.popular_demo http://localhost:8770  # outra porta
 | # | Tipo | Mensagem | Resultado |
 |---|---|---|---|
 | 1 | Dúvida simples | "Olá! Gostaria de saber quais serviços a Dino Tech oferece." | Respondido pelo FAQ, prioridade baixa |
-| 2 | Dúvida simples | "Quanto custa o plano Profissional?" | Respondido pelo FAQ |
+| 2 | Dúvida simples | "Quanto custa o plano híbrido?" | Respondido pelo FAQ |
 | 3 | Fora da base | "Vocês desenvolvem aplicativos para celular?" | Admite que não sabe → chamado |
 | 4 | Cliente irritado | "Estou extremamente insatisfeito! ..." | Sentimento negativo, prioridade alta → chamado com resumo |
 | 5 | Incompleta | "Preciso de ajuda com meu computador." | Pergunta o que está acontecendo, sem chamado |
