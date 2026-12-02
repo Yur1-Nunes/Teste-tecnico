@@ -137,6 +137,25 @@ def conversa_existe(protocolo: str | None) -> bool:
         return c.execute("SELECT 1 FROM conversas WHERE protocolo=?", (protocolo,)).fetchone() is not None
 
 
+def nome_da_conversa(protocolo: str | None) -> str | None:
+    """Nome do cliente guardado na conversa (informado no chat ou respondido ao assistente)."""
+    if not protocolo:
+        return None
+    with _conn() as c:
+        r = c.execute("SELECT cliente_nome FROM conversas WHERE protocolo=?", (protocolo,)).fetchone()
+    return (r["cliente_nome"] or None) if r else None
+
+
+def definir_nome(protocolo: str, nome: str):
+    """Grava o nome do cliente na conversa, nas mensagens já registradas e nos chamados dela."""
+    with _conn() as c:
+        c.execute("UPDATE conversas SET cliente_nome=? WHERE protocolo=?", (nome, protocolo))
+        c.execute("UPDATE atendimentos SET cliente_nome=? WHERE protocolo=? AND (cliente_nome IS NULL OR "
+                  "cliente_nome='')", (nome, protocolo))
+        c.execute("UPDATE tickets SET resumo=replace(resumo, 'Cliente: não informado', ?), atualizado_em=? "
+                  "WHERE protocolo=?", (f"Cliente: {nome}", _now(), protocolo))
+
+
 def protocolo_recente(telefone: str | None, minutos: int = 240) -> str | None:
     """Protocolo da conversa mais recente deste telefone (ex.: mensagens que chegam pelo webhook)."""
     if not telefone:

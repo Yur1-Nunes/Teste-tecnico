@@ -263,6 +263,33 @@ def rodar() -> bool:
         ok_total &= not erros
         mostrar(f"Elogio: {msg[:40]}", r, erros)
 
+    # cliente sem nome: o assistente pergunta ao transferir; a resposta vira o nome no chamado
+    print("\nNome do cliente:")
+    for i, (seguintes, esperado) in enumerate([
+        (["Guilherme Nunes"], "Guilherme Nunes"),
+        (["o serviço não atendeu", "meu nome é carla mendes"], "Carla Mendes"),  # 2ª pergunta
+        (["demorou muito", "ainda estou esperando"], None),                       # não é nome
+    ]):
+        tel = f"+55 11 92222-04{i:02d}"
+        sem_nome = lambda m: client.post("/api/mensagens", json={"mensagem": m, "telefone": tel}).json()
+        r0 = sem_nome("Quero cancelar meu contrato")
+        for m in seguintes:
+            r = sem_nome(m)
+        ticket = next(t for t in client.get("/api/tickets").json() if t["protocolo"] == r0["protocolo"])
+        erros = []
+        if automation.PERGUNTA_NOME not in r0["resposta"]:
+            erros.append("não perguntou o nome ao transferir")
+        if esperado and f"Cliente: {esperado}" not in ticket["resumo"]:
+            erros.append(f"nome não foi para o chamado: {ticket['resumo'].splitlines()[1]}")
+        if not esperado and "Cliente: não informado" not in ticket["resumo"]:
+            erros.append(f"frase virou nome: {ticket['resumo'].splitlines()[1]}")
+        ok_total &= not erros
+        mostrar(f"Nome: {' → '.join(seguintes)[:30]}", r, erros)
+    r = enviar("Fui cobrado duas vezes", "+55 11 92222-0410")  # com nome no campo: não pergunta
+    erros = [] if automation.PERGUNTA_NOME_MARCA not in automation.normalizar(r["resposta"]) else ["perguntou o nome sem precisar"]
+    ok_total &= not erros
+    mostrar("Nome já informado no campo", r, erros)
+
     # caso real: "poderia me direcionar" → pede o setor; após a triagem, "h" não é assunto
     tel = "+55 11 92222-0101"
     rd = enviar("poderia me direcionar", tel)

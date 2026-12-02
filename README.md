@@ -46,7 +46,7 @@ O cliente escreve pelo **WhatsApp (simulado no site)**. O sistema:
 | Transbordo para humano (sem cobertura, cancelamento/reembolso, insatisfação) | ✅ Pronto | `regra_de_encaminhamento()` + fila de chamados |
 | Resumo estruturado no chamado | ✅ Pronto | Campo `resumo` da tabela `tickets` |
 | Registro estruturado (cliente, categoria, urgência, resposta, status) | ✅ Pronto | SQLite, tabela `atendimentos` |
-| Pelo menos 6 casos de teste | ✅ 52 verificações automáticas + 45 perguntas da apresentação, todas passando | [tests/](tests/) |
+| Pelo menos 6 casos de teste | ✅ 57 verificações automáticas + 45 perguntas da apresentação, todas passando | [tests/](tests/) |
 | Documentação (arquitetura, IA x regra, anti-alucinação) | ✅ Este README | — |
 
 **Testado em:** Windows 11, Python 3.12, FastAPI 0.165, Uvicorn 0.54, google-genai 3.6.
@@ -54,7 +54,7 @@ O cliente escreve pelo **WhatsApp (simulado no site)**. O sistema:
 **Resultado atual dos testes:**
 
 ```
-python -m tests.test_casos              → Todos os casos passaram (52 verificações)
+python -m tests.test_casos              → Todos os casos passaram (57 verificações)
 python -m tests.perguntas_apresentacao  → 45/45 dentro do esperado
 ```
 
@@ -335,6 +335,7 @@ Dados faltantes: ...
 - **Triagem antes de transferir.** Em "quero falar com um atendente", o assistente pergunta o assunto ("muitas vezes eu consigo resolver na hora"). Se o FAQ resolver, responde e oferece o atendente. Se o cliente insistir ou não trouxer assunto novo, transfere direto, **sem perguntar de novo**.
 - **Menus numerados entendidos.** Quando o assistente oferece "1) suporte técnico, 2) serviços..., 3)...", o cliente pode responder "1", "2" ou a palavra.
 - **Mensagem vaga gera pergunta específica.** "Preciso de ajuda com meu computador." → pergunta o que está acontecendo. "Quanto custa aquele serviço?" → pergunta qual serviço.
+- **Cliente sem nome.** Se o cliente não preencheu o nome e a conversa é transferida para um atendente, o assistente pergunta junto com a transferência: *"Ah, e para o atendente saber com quem vai falar: qual é o seu nome?"*. A resposta ("Guilherme", "meu nome é Ana Souza", "sou o Gui") é gravada na conversa, no chamado e no campo do topo do chat. Se o cliente responder outra coisa, pergunta mais uma vez, no máximo duas por conversa. Frases como "demorou muito" não são confundidas com nome.
 - **Elogio.** "Vocês são ótimos, excelente empresa" → o assistente agradece e registra o feedback com a categoria **elogio** e sentimento positivo, sem abrir chamado. Se o elogio vier junto com um problema ou pedido ("excelente, mas o sistema caiu"), segue o fluxo normal.
 - **Contratação.** Ao escolher um serviço, o cliente recebe os preços do FAQ e a oferta "Quer que eu te passe para um consultor para montar a proposta?". "Sim", "quero contratar" ou "quero um atendente pra contratar" viram **oportunidade comercial**, sem perguntar o assunto de novo.
 - **Despedida.** "Não", "obrigado", "só isso" depois de "Posso te ajudar em algo mais?" encerram com educação.

@@ -573,6 +573,45 @@ RE_SIM = re.compile(r"(sim|s|ss|quero|pode|pode ser|pode sim|claro|bora|vamos|is
                     r"sim,? (por favor|quero|pode|claro)|quero sim)")
 
 
+# Nome do cliente: se ele não preencheu o campo, o assistente pergunta ao transferir para um atendente,
+# para o chamado não chegar como "Cliente: não informado".
+PERGUNTA_NOME = "Ah, e para o atendente saber com quem vai falar: qual é o seu nome?"
+PERGUNTA_NOME_MARCA = "qual e o seu nome"
+RE_PREFIXO_NOME = re.compile(r"^(o meu nome e|meu nome e|meu nome eh|me chamo|pode me chamar de|eu sou o|eu sou a|"
+                             r"eu sou|sou o|sou a|sou|aqui e o|aqui e a|aqui e|e o|e a)\s+")
+NAO_E_NOME = {"nao", "sim", "ok", "oi", "ola", "obrigado", "obrigada", "valeu", "blz", "beleza", "tudo", "bem",
+              "atendente", "humano", "pessoa", "ninguem", "cliente", "empresa", "suporte", "ajuda", "urgente",
+              "prefiro", "depois", "agora", "isso", "certo", "claro", "pode", "quero", "preciso", "porque",
+              "sistema", "internet", "computador", "problema", "erro", "senha", "boleto", "fatura", "contrato",
+              "muito", "ruim", "pessimo", "pessima", "demora", "ainda", "nada", "cansado", "cansada", "logo",
+              "hoje", "ontem", "amanha", "bom", "boa", "otimo", "otima", "entendi", "perfeito", "combinado", "show",
+              "rapido", "lento", "parado", "caiu", "funciona", "aguardo", "aguardando", "esperando", "espera"}
+# palavras com cara de verbo ("demorou", "esperando", "cansei"): uma resposta em minúsculas assim não é nome
+RE_VERBO = re.compile(r"(ou|ei|ando|endo|indo|ado|ada|ido|ida|aram|eram|iram|ar|er|ir)$")
+CONECTIVOS_NOME = {"da", "de", "do", "das", "dos", "e"}
+
+
+def nome_informado(texto: str) -> str | None:
+    """'Guilherme', 'Meu nome é Ana Souza', 'Sou o Gui' → nome formatado; outra coisa → None."""
+    original = re.sub(r"\s+", " ", (texto or "").strip().strip(".!,;:😊🙂👍"))
+    n = normalizar(original)  # mesmo tamanho do original (acentos só somem), dá para cortar o prefixo pelo índice
+    m = RE_PREFIXO_NOME.match(n)
+    resto = original[m.end():] if m else original
+    if not re.fullmatch(r"[A-Za-zÀ-ÿ']{2,}(?: [A-Za-zÀ-ÿ']+){0,3}", resto):
+        return None
+    palavras = normalizar(resto).split()
+    if any(p in NAO_E_NOME or (p in PALAVRAS_GENERICAS and p not in CONECTIVOS_NOME) for p in palavras):
+        return None
+    if _tem(normalizar(resto), TERMOS_IRRITACAO):
+        return None
+    if not m:  # sem "meu nome é"/"sou": precisa parecer nome
+        capitalizado = all(p[:1].isupper() for p in resto.split() if p.lower() not in CONECTIVOS_NOME)
+        if not capitalizado and (len(palavras) > 2 or any(RE_VERBO.search(p) for p in palavras)):
+            return None
+    return " ".join(p.lower() if p.lower() in CONECTIVOS_NOME and i else p[:1].upper() + p[1:].lower()
+                    for i, p in enumerate(resto.split()))
+
+
 def falou_em_contratar(n: str, historico: list[dict]) -> bool:
     """O cliente falou em contratar nesta mensagem ou nas últimas da conversa?"""
     return bool(RE_CONTRATAR.search(n)) or any(RE_CONTRATAR.search(normalizar(h["mensagem"] or ""))
@@ -890,7 +929,37 @@ def processar_mensagem(texto: str, nome: str | None = None, telefone: str | None
                 "tempo_ms": int((time.perf_counter() - t0) * 1000), "etapas": etapas}
 
     historico = db.historico_conversa(protocolo)  # memória: últimas trocas desta conversa
-    vocativo = f", {nome.split()[0]}" if nome and nome.strip() else ""
+    # Nome do cliente: o do campo do chat ou o que ele respondeu ao assistente nesta conversa.
+    nome = (nome or "").strip() or None
+    guardado = db.nome_da_conversa(protocolo)
+    if nome and nome != guardado:
+        db.definir_nome(protocolo, nome)
+    nome = nome or guardado
+    vocativo = f", {nome.split()[0]}" if nome else ""
+
+    # O assistente pediu o nome ao transferir ("qual é o seu nome?") e o cliente respondeu com ele.
+    ultima = normalizar(historico[-1]["resposta"] or "") if historico else ""
+    informado = nome_informado(texto) if not nome and PERGUNTA_NOME_MARCA in ultima else None
+    if informado:
+        db.definir_nome(protocolo, informado)
+        aberto = db.chamado_aberto_da_conversa(protocolo)
+        etapa("Nome do cliente", f"Cliente informou o nome: {informado} → gravado na conversa e no chamado", "regra")
+        resultado = {"categoria": "ambigua", "urgencia": aberto["prioridade"] if aberto else "baixa",
+                     "sentimento": "neutro", "fontes": [], "motivo_transbordo": None,
+                     "setor": aberto["setor"] if aberto else None, "tipo": aberto["tipo"] if aberto else None,
+                     "status": ("encaminhado_comercial" if aberto and aberto["tipo"] == "oportunidade"
+                                else "transbordo_humano" if aberto else "aguardando_cliente"),
+                     "resposta": (f"Prazer, {informado.split()[0]}! Já anotei seu nome no atendimento. "
+                                  + ("Um atendente vai falar com você por aqui." if aberto
+                                     else "Em que posso te ajudar?")),
+                     "tempo_ms": int((time.perf_counter() - t0) * 1000), "motor": "regras",
+                     "nome_cliente": informado}
+        atendimento_id = db.salvar_atendimento({**resultado, "canal": canal, "cliente_nome": informado,
+                                                "cliente_telefone": telefone, "mensagem": mensagem_cliente,
+                                                "protocolo": protocolo})
+        etapa("Registro", f"Atendimento #{atendimento_id} salvo no SQLite", "regra")
+        return {**resultado, "atendimento_id": atendimento_id, "ticket_id": aberto["id"] if aberto else None,
+                "protocolo": protocolo, "etapas": etapas}
 
     # Resposta a um menu que o próprio bot ofereceu ("1) suporte técnico, 2) serviços…" ou
     # "suporte técnico, comercial ou financeiro?"): o cliente pode responder com o número ou a palavra.
@@ -1258,6 +1327,15 @@ def processar_mensagem(texto: str, nome: str | None = None, telefone: str | None
         nome_tipo = "Oportunidade comercial" if tipo == "oportunidade" else "Chamado"
         etapa(nome_tipo, f"{nome_tipo} do protocolo {protocolo} → setor {setor} (prioridade {prioridade})", "regra")
         db.atualizar_resposta(atendimento_id, resultado["resposta"])
+    # Sem nome e com chamado aberto: pergunta o nome junto com a transferência, para o atendente saber com
+    # quem vai falar. Se o cliente responder outra coisa, pergunta mais uma vez (no máximo duas por conversa).
+    pedidos_nome = sum(PERGUNTA_NOME_MARCA in normalizar(h["resposta"] or "") for h in historico)
+    if (not nome and ticket_id and pedidos_nome < 2 and resultado.get("resposta")
+            and PERGUNTA_NOME_MARCA not in normalizar(resultado["resposta"])):
+        pergunta = PERGUNTA_NOME if pedidos_nome == 0 else "Só para eu anotar no atendimento: qual é o seu nome?"
+        resultado["resposta"] = f"{resultado['resposta'].removesuffix(' Consigo te ajudar em algo mais?')}\n\n{pergunta}"
+        db.atualizar_resposta(atendimento_id, resultado["resposta"])
+        etapa("Nome do cliente", "Cliente sem nome → pergunta o nome junto com a transferência", "regra")
     # o protocolo é informado uma única vez na conversa: se já foi dito antes, não repete
     sem_repeticao = sem_protocolo_repetido(resultado.get("resposta"), protocolo, historico)
     if sem_repeticao != resultado.get("resposta"):

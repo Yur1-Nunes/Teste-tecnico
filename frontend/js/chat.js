@@ -65,6 +65,8 @@ async function enviar(texto) {
     if (!res.ok) throw new Error(res.status);
     const r = await res.json();
     protocolo = r.protocolo || protocolo;
+    // o cliente respondeu o nome ao assistente: preenche o campo do topo
+    if (r.nome_cliente && !$("#nome").value.trim()) $("#nome").value = r.nome_cliente;
     respostaBot(r);
   } catch (e) {
     bolha("⚠️ Não foi possível conectar ao servidor. Ele está rodando? (uvicorn backend.main:app)", "sys");
