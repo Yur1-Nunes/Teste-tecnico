@@ -140,7 +140,7 @@ Para ver qual motor está ativo: `GET /api/status` → `"Gemini (gemini-3.5-flas
 
 | Tela | Endereço | O que faz |
 |---|---|---|
-| 1. Site + chat | `/index.html` | Página da empresa com a mensagem "Estamos aqui pra te ajudar" e uma seta para o balão do WhatsApp. O chat abre com o **protocolo de 6 dígitos** já na primeira mensagem. O cliente preenche o próprio nome (e o telefone, se quiser). O botão ↻ começa uma conversa nova. Botões com os casos de teste facilitam a demonstração. |
+| 1. Site + chat | `/index.html` | Página da empresa com a mensagem "Estamos aqui pra te ajudar" e uma seta para o balão do WhatsApp. O chat abre com o **protocolo de 6 dígitos** já na primeira mensagem. O cliente preenche o próprio nome (e o telefone, se quiser). O botão ↻ começa uma conversa nova. |
 | 2. Painel | `/dashboard.html` | Indicadores em tempo real: conversas, taxa de automação, transbordos, oportunidades, chamados pendentes, tempo médio. Gráficos por categoria, urgência, situação, motivo e setor. Clicar numa conversa abre a conversa completa ali mesmo. |
 | 3. Fila de chamados | `/tickets.html` | Chamados e oportunidades ordenados por situação e prioridade, com o **resumo do caso** e o trecho do FAQ relacionado. O atendente **assume**, **conversa com o cliente ao vivo** e encerra como **Resolvido** ou **Não resolvido**. Filtros por situação e setor. |
 | 4. Histórico | `/historico.html` | Uma linha por protocolo. Ao clicar, abre a conversa inteira (cliente, assistente e atendente, com horário) e os chamados dela. Busca, filtros e exportação CSV. |

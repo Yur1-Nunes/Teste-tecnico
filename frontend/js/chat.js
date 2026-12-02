@@ -2,27 +2,6 @@
 const $ = (s) => document.querySelector(s);
 const body = $("#chatBody");
 
-// Casos de teste do desafio — um clique envia a mensagem.
-const CASOS = [
-  ["💰 Dúvida simples", "Quanto custa o plano híbrido? Tem desconto no pagamento anual?"],
-  ["🔑 Suporte", "Esqueci minha senha e não consigo acessar minha conta"],
-  ["☁️ Nuvem", "Vocês fazem migração para a nuvem AWS?"],
-  ["⏱️ SLA", "Qual o prazo de atendimento de um chamado?"],
-  ["🤝 Negociação", "Se eu fechar com 50 usuários, consigo um desconto maior?"],
-  ["📝 Orçamento", "Quero contratar o suporte gerenciado para minha empresa de 20 funcionários."],
-  ["📅 Vendedor", "Quero falar com um vendedor, por favor."],
-  ["💳 Cobrança", "Fui cobrado duas vezes na fatura deste mês."],
-  ["📄 Contrato", "Quero alterar o contrato para incluir mais uma filial."],
-  ["🔒 CPF", "Meu CPF é 123.456.789-09 e esqueci minha senha."],
-  ["❓ Fora da base", "Vocês têm aplicativo para iPhone?"],
-  ["😡 Cliente irritado", "ABSURDO! Pela terceira vez o sistema caiu e ninguém resolve. Péssimo serviço!!!"],
-  ["↩️ Cancelamento", "Quero cancelar minha assinatura e pedir reembolso do mês."],
-  ["🤔 Ambígua", "oi, não funciona"],
-  ["🌦️ Fora de escopo", "Qual a previsão do tempo pra amanhã?"],
-  ["⚖️ Procon", "Vou abrir reclamação no Procon se não resolverem a cobrança em duplicidade."],
-  ["∅ Vazia", "   "],
-];
-
 const hora = () => new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
@@ -102,14 +81,6 @@ $("#form").addEventListener("submit", (e) => {
   enviar(t);
 });
 
-CASOS.forEach(([rotulo, texto]) => {
-  const b = document.createElement("button");
-  b.textContent = rotulo;
-  b.title = texto;
-  b.onclick = () => enviar(texto);
-  $("#quick").appendChild(b);
-});
-
 const toggle = () => {
   document.body.classList.toggle("chat-open");
   if (document.body.classList.contains("chat-open")) $("#texto").focus();
@@ -120,24 +91,6 @@ $("#btnClose").onclick = toggle;
 // (IA x regra) de cada resposta. Não há botão visível para isso: é só para a demonstração.
 if (location.hash.startsWith("#chat")) toggle();
 if (location.hash === "#chat-trace") document.body.classList.add("show-trace");
-// roda do mouse rola a fileira de casos de teste na horizontal
-$("#quick").addEventListener("wheel", (e) => { if (e.deltaY) { e.preventDefault(); e.currentTarget.scrollLeft += e.deltaY; } }, { passive: false });
-// setas ‹ › da fileira de casos: aparecem só quando há mais botões daquele lado
-function atualizarSetas() {
-  const q = $("#quick");
-  const temEsq = q.scrollLeft > 4;
-  const temDir = q.scrollLeft + q.clientWidth < q.scrollWidth - 4;
-  $("#quickEsq").hidden = !temEsq;
-  $("#quickDir").hidden = !temDir;
-  $("#quickWrap").classList.toggle("fade-esq", temEsq);
-  $("#quickWrap").classList.toggle("fade-dir", temDir);
-}
-$("#quickEsq").onclick = () => { $("#quick").scrollLeft -= $("#quick").clientWidth * 0.7; };
-$("#quickDir").onclick = () => { $("#quick").scrollLeft += $("#quick").clientWidth * 0.7; };
-$("#quick").addEventListener("scroll", atualizarSetas);
-window.addEventListener("resize", atualizarSetas);
-$("#fab").addEventListener("click", () => setTimeout(atualizarSetas, 50));
-atualizarSetas();
 
 // Protocolo de atendimento (6 dígitos): gerado pelo servidor ao abrir a conversa e mostrado já na
 // primeira mensagem. Todas as mensagens seguintes (e os chamados abertos) usam o mesmo número.
