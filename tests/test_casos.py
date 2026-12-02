@@ -243,6 +243,25 @@ def rodar() -> bool:
     ok_total &= not erros
     mostrar("'sim' depois de 'algo mais?'", r, erros)
 
+    # "quero mudar a resposta" depois de escolher no menu → mostra o menu de novo e aceita a nova escolha
+    tel = "+55 11 92222-0251"
+    enviar("Quero contratar um serviço", tel)
+    enviar("1", tel)
+    r = enviar("quero mudar a resposta", tel)
+    erros = [] if "gostaria de contratar: 1)" in r["resposta"] else [f"menu não reapareceu: {r['resposta'][:60]}"]
+    r2 = enviar("3", tel)
+    if "R$89,00" not in r2["resposta"]:
+        erros.append(f"nova escolha '3' não respondeu os planos: {r2['resposta'][:60]}")
+    ok_total &= not erros
+    mostrar("'quero mudar a resposta' → menu de novo", r, erros)
+    tel = "+55 11 92222-0252"
+    enviar("Quero contratar um serviço", tel)
+    enviar("1", tel)
+    r = enviar("3", tel)  # troca de opção direto, sem dizer "mudar"
+    erros = [] if "R$89,00" in r["resposta"] else [f"troca direta '1' → '3' falhou: {r['resposta'][:60]}"]
+    ok_total &= not erros
+    mostrar("Escolheu 1 e depois digitou 3", r, erros)
+
     # elogio: agradece sem abrir chamado; elogio com problema/pedido segue o fluxo normal
     print("\nElogios:")
     for i, (msg, categoria, status) in enumerate([

@@ -240,11 +240,7 @@ def esclarecimento(n: str, vocativo: str) -> str | None:
                 f"ou {'apresentam' if plural else 'apresenta'} alguma mensagem de erro?")
     if _tem(n, ["contratar", "contratacao", "servico", "servicos", "daquele"]):
         # serviço não especificado: pergunta qual, sem citar preços
-        return (f"Será um prazer ajudar{vocativo}! Qual serviço da Dino Tech você gostaria de contratar: "
-                "1) Soluções de tecnologia (sistemas web sob medida, automação de processos, integrações e "
-                "consultoria); 2) Infraestrutura de TI (redes, servidores, nuvem, cópias de segurança e proteção); "
-                "ou 3) Suporte técnico (atendimento remoto e presencial, manutenção preventiva e gestão de "
-                "computadores)? Assim eu direciono sua solicitação corretamente.")
+        return f"Será um prazer ajudar{vocativo}! {MENU_SERVICOS}"
     if _tem(n, ["custa", "preco", "valor", "valores", "quanto"]):
         return (f"Posso te ajudar com valores{vocativo}! Você quer saber dos planos de suporte (por usuário), "
                 "do atendimento avulso ou de um projeto específico?")
@@ -538,6 +534,17 @@ OPCOES_SERVICO = [  # mesma ordem das três linhas de atuação (FAQ SRV-01)
     ("Quanto custam os planos de suporte?",
      r"(opcao )?(3|tres|suporte( tecnico)?( gerenciado)?|tecnico|help ?desk|manutencao( preventiva)?)"),
 ]
+MENU_SERVICOS = ("Qual serviço da Dino Tech você gostaria de contratar: "
+                 "1) Soluções de tecnologia (sistemas web sob medida, automação de processos, integrações e "
+                 "consultoria); 2) Infraestrutura de TI (redes, servidores, nuvem, cópias de segurança e proteção); "
+                 "ou 3) Suporte técnico (atendimento remoto e presencial, manutenção preventiva e gestão de "
+                 "computadores)? Assim eu direciono sua solicitação corretamente.")
+MENU_ASSUNTOS = ("Você precisa de: 1) suporte técnico ou abrir um chamado, 2) conhecer nossos serviços, planos e "
+                 "orçamentos, ou 3) ajuda com pagamentos e contratos?")
+# "quero mudar a resposta", "escolhi errado", "mudei de ideia": o cliente quer refazer a escolha do menu
+RE_MUDAR_ESCOLHA = re.compile(r"\b(mudar|trocar|alterar|corrigir|refazer)\b.*\b(resposta|opcao|escolha|ideia)\b|"
+                              r"\b(escolhi errado|digitei errado|respondi errado|me enganei|mudei de ideia|"
+                              r"outra opcao|voltar (ao|para o|pro) menu)\b")
 MARCAS_MENU = {"1) suporte tecnico": OPCOES_MENU, "suporte tecnico, comercial ou financeiro": OPCOES_MENU,
                "gostaria de contratar: 1) solucoes de tecnologia": OPCOES_SERVICO}
 
@@ -551,8 +558,11 @@ def escolha_de_menu(texto: str, historico: list[dict]) -> str | None:
     for h in reversed(historico[-3:]):
         resposta = normalizar(h["resposta"] or "")
         opcoes = next((o for marca, o in MARCAS_MENU.items() if marca in resposta), None)
+        # pula também a resposta da opção escolhida ("...Quer que eu te passe para um consultor?"): assim o
+        # cliente que escolheu "1" e depois digita "3" consegue trocar de opção
         if opcoes or not (resposta.startswith(("nao entendi", "sua mensagem chegou vazia"))
-                          or h["mensagem"] in ("(vazia)", "")):
+                          or h["mensagem"] in ("(vazia)", "")
+                          or normalizar(OFERTA_CONSULTOR) in resposta):
             break
     if not opcoes:
         return None
@@ -990,6 +1000,24 @@ def processar_mensagem(texto: str, nome: str | None = None, telefone: str | None
     aceitou_consultor = bool(texto and normalizar(OFERTA_CONSULTOR) in ultima_bot
                              and RE_SIM.fullmatch(normalizar(texto).strip(" !.,?😊🙂👍")))
     aberto_fecho = db.chamado_aberto_da_conversa(protocolo) if historico else None
+    # "quero mudar a resposta" / "escolhi errado": mostra de novo o último menu oferecido, para o cliente refazer
+    # a escolha (em vez de "não entendi")
+    if texto and historico and not aberto_fecho and RE_MUDAR_ESCOLHA.search(normalizar(texto)):
+        ultimo_menu = next((o for h in reversed(historico) for marca, o in MARCAS_MENU.items()
+                            if marca in normalizar(h["resposta"] or "")), None)
+        menu = (MENU_SERVICOS if ultimo_menu is OPCOES_SERVICO else MENU_ASSUNTOS if ultimo_menu
+                else "Me conta: o que você gostaria de mudar, ou em que posso te ajudar agora?")
+        etapa("Mudança de escolha", "Cliente quer refazer a escolha → mostra o menu de novo (sem IA)", "regra")
+        resultado = {"categoria": "ambigua", "urgencia": "baixa", "sentimento": "neutro", "fontes": [],
+                     "motivo_transbordo": None, "setor": None, "tipo": None, "status": "aguardando_cliente",
+                     "resposta": f"Sem problema{vocativo}! {menu}",
+                     "tempo_ms": int((time.perf_counter() - t0) * 1000), "motor": "regras"}
+        atendimento_id = db.salvar_atendimento({**resultado, "canal": canal, "cliente_nome": nome,
+                                                "cliente_telefone": telefone, "mensagem": mensagem_cliente,
+                                                "protocolo": protocolo})
+        etapa("Registro", f"Atendimento #{atendimento_id} salvo no SQLite", "regra")
+        return {**resultado, "atendimento_id": atendimento_id, "ticket_id": None, "protocolo": protocolo,
+                "etapas": etapas}
     # "sim" respondendo a "Posso te ajudar com mais alguma coisa?" → pergunta em que, em vez de "não entendi"
     if (texto and not aceitou_consultor and not aberto_fecho
             and RE_SIM.fullmatch(normalizar(texto).strip(" !.,?😊🙂👍"))
