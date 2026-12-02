@@ -122,6 +122,22 @@ if (location.hash.startsWith("#chat")) toggle();
 if (location.hash === "#chat-trace") document.body.classList.add("show-trace");
 // roda do mouse rola a fileira de casos de teste na horizontal
 $("#quick").addEventListener("wheel", (e) => { if (e.deltaY) { e.preventDefault(); e.currentTarget.scrollLeft += e.deltaY; } }, { passive: false });
+// setas ‹ › da fileira de casos: aparecem só quando há mais botões daquele lado
+function atualizarSetas() {
+  const q = $("#quick");
+  const temEsq = q.scrollLeft > 4;
+  const temDir = q.scrollLeft + q.clientWidth < q.scrollWidth - 4;
+  $("#quickEsq").hidden = !temEsq;
+  $("#quickDir").hidden = !temDir;
+  $("#quickWrap").classList.toggle("fade-esq", temEsq);
+  $("#quickWrap").classList.toggle("fade-dir", temDir);
+}
+$("#quickEsq").onclick = () => { $("#quick").scrollLeft -= $("#quick").clientWidth * 0.7; };
+$("#quickDir").onclick = () => { $("#quick").scrollLeft += $("#quick").clientWidth * 0.7; };
+$("#quick").addEventListener("scroll", atualizarSetas);
+window.addEventListener("resize", atualizarSetas);
+$("#fab").addEventListener("click", () => setTimeout(atualizarSetas, 50));
+atualizarSetas();
 
 // Protocolo de atendimento (6 dígitos): gerado pelo servidor ao abrir a conversa e mostrado já na
 // primeira mensagem. Todas as mensagens seguintes (e os chamados abertos) usam o mesmo número.
