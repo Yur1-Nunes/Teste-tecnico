@@ -262,6 +262,19 @@ def rodar() -> bool:
     ok_total &= not erros
     mostrar("Escolheu 1 e depois digitou 3", r, erros)
 
+    # aparelho que não é de TI: explica o que fazemos, sem abrir chamado (direto e depois da triagem)
+    for i, msgs in enumerate([["meu fogão não está funcionando"],
+                              ["quero falar com um atendente", "meu fogão não está funcionando"],
+                              ["minha geladeira parou de gelar"]]):
+        tel = f"+55 11 92222-026{i}"
+        for m in msgs:
+            r = enviar(m, tel)
+        erros = [] if (r["status"] == "fora_escopo" and not r.get("ticket_id") and r["urgencia"] == "baixa"
+                       and "assistência técnica do fabricante" in r["resposta"]) else [
+            f"'{msgs[-1]}' não foi tratado como fora do escopo: {r['status']} {r['resposta'][:60]}"]
+        ok_total &= not erros
+        mostrar(f"Fora de TI: {' → '.join(msgs)}", r, erros)
+
     # elogio: agradece sem abrir chamado; elogio com problema/pedido segue o fluxo normal
     print("\nElogios:")
     for i, (msg, categoria, status) in enumerate([

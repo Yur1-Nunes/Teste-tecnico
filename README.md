@@ -46,7 +46,7 @@ O cliente escreve pelo **WhatsApp (simulado no site)**. O sistema:
 | Transbordo para humano (sem cobertura, cancelamento/reembolso, insatisfação) | ✅ Pronto | `regra_de_encaminhamento()` + fila de chamados |
 | Resumo estruturado no chamado | ✅ Pronto | Campo `resumo` da tabela `tickets` |
 | Registro estruturado (cliente, categoria, urgência, resposta, status) | ✅ Pronto | SQLite, tabela `atendimentos` |
-| Pelo menos 6 casos de teste | ✅ 59 verificações automáticas + 45 perguntas da apresentação, todas passando | [tests/](tests/) |
+| Pelo menos 6 casos de teste | ✅ 62 verificações automáticas + 45 perguntas da apresentação, todas passando | [tests/](tests/) |
 | Documentação (arquitetura, IA x regra, anti-alucinação) | ✅ Este README | — |
 
 **Testado em:** Windows 11, Python 3.12, FastAPI 0.165, Uvicorn 0.54, google-genai 3.6.
@@ -54,7 +54,7 @@ O cliente escreve pelo **WhatsApp (simulado no site)**. O sistema:
 **Resultado atual dos testes:**
 
 ```
-python -m tests.test_casos              → Todos os casos passaram (59 verificações)
+python -m tests.test_casos              → Todos os casos passaram (62 verificações)
 python -m tests.perguntas_apresentacao  → 45/45 dentro do esperado
 ```
 

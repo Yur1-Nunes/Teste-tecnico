@@ -184,6 +184,27 @@ def produto_a_venda(n: str) -> str | None:
     return next((p for p in PRODUTOS if re.search(rf"\b{p}\b", n)), None)
 
 
+# Aparelhos que não são de TI ("meu fogão não funciona"): a Dino Tech não faz esse conserto → fora do escopo
+ITENS_FORA_TI = {"fogao": "fogão", "geladeira": "geladeira", "freezer": "freezer", "micro ?-?ondas": "micro-ondas",
+                 "maquina de lavar": "máquina de lavar", "lava ?-?loucas": "lava-louças", "lavadora": "lavadora",
+                 "secadora": "secadora", "forno": "forno", "cooktop": "cooktop", "liquidificador": "liquidificador",
+                 "batedeira": "batedeira", "cafeteira": "cafeteira", "ventilador": "ventilador",
+                 "aspirador": "aspirador", "chuveiro": "chuveiro", "ferro de passar": "ferro de passar",
+                 "air ?fryer": "air fryer", "eletrodomesticos?": "eletrodoméstico", "carro": "carro",
+                 "moto": "moto", "bicicleta": "bicicleta"}
+MSG_NAO_ATENDEMOS = ("Entendi{nome}! A Dino Tech não faz conserto de {item} nem de outros eletrodomésticos: nosso "
+                     "trabalho é com serviços de tecnologia para empresas, em três linhas: soluções de tecnologia "
+                     "(sistemas web sob medida, automação de processos, integrações e consultoria), infraestrutura de "
+                     "TI (redes, servidores, nuvem, cópias de segurança e proteção) e suporte técnico (atendimento "
+                     "remoto e presencial, manutenção preventiva e gestão de computadores). Para o {item}, o ideal é "
+                     "procurar a assistência técnica do fabricante. Posso te ajudar com algum desses serviços?")
+
+
+def item_fora_de_ti(n: str) -> str | None:
+    """Se a mensagem fala de um aparelho que não é de TI (fogão, geladeira...), devolve o nome dele."""
+    return next((nome for padrao, nome in ITENS_FORA_TI.items() if re.search(rf"\b{padrao}\b", n)), None)
+
+
 def nome_do_produto(p: str) -> str:
     """Forma plural para a frase "não vende celulares" (com acento quando precisa)."""
     plurais = {"celular": "celulares", "computador": "computadores", "notebook": "notebooks", "pc": "computadores",
@@ -1109,11 +1130,19 @@ def processar_mensagem(texto: str, nome: str | None = None, telefone: str | None
     # 3. regras de encaminhamento (determinísticas, prevalecem sobre a IA)
     motivo, porque = regra_de_encaminhamento(n, texto, cls) if texto else (None, "")
     produto = produto_a_venda(n) if texto else None
+    item_fora = None
     if produto and motivo in (None, "orcamento", "agendamento", "pedido_humano", "negociacao", "compromisso"):
         # "vocês vendem celular?": não somos loja → explica o que fazemos (regra fixa, sem IA)
         motivo = None
         cls["categoria"] = resultado["categoria"] = "fora_escopo"
         etapa("Fora do escopo", f"Compra/venda de produto ({produto}) → a Dino Tech não vende equipamentos", "regra")
+    elif (item_fora := item_fora_de_ti(n) if texto else None) and motivo in (
+            None, "orcamento", "agendamento", "pedido_humano", "negociacao", "compromisso", "pedido_tecnico"):
+        # "meu fogão não funciona": não é TI → explica o que fazemos, sem abrir chamado (regra fixa, sem IA)
+        motivo = None
+        cls["categoria"] = resultado["categoria"] = "fora_escopo"
+        cls["urgencia"] = resultado["urgencia"] = "baixa"  # não é assunto da empresa: não entra como problema
+        etapa("Fora do escopo", f"Aparelho que não é de TI ({item_fora}) → a Dino Tech não faz esse conserto", "regra")
     elif motivo is None and texto and problema_com_sintoma(n):
         # o cliente já disse o aparelho e o sintoma: é suporte técnico, não precisa perguntar de novo
         cls["categoria"] = resultado["categoria"] = "suporte_tecnico"
@@ -1198,6 +1227,9 @@ def processar_mensagem(texto: str, nome: str | None = None, telefone: str | None
         etapa("Resposta", "Não vendemos equipamentos → explica os serviços da Dino Tech", "regra")
         resultado.update(status="fora_escopo",
                          resposta=MSG_NAO_VENDEMOS.format(nome=vocativo, produto=nome_do_produto(produto)))
+    elif cls["categoria"] == "fora_escopo" and item_fora:
+        etapa("Resposta", "Não consertamos esse aparelho → explica os serviços da Dino Tech", "regra")
+        resultado.update(status="fora_escopo", resposta=MSG_NAO_ATENDEMOS.format(nome=vocativo, item=item_fora))
     elif cls["categoria"] == "fora_escopo":
         conv = conversar("fora_escopo", texto, nome, historico)
         if conv:
